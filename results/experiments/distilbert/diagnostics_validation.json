@@ -1,0 +1,14 @@
+{
+  "ft_distilbert_lr5e-5_bs32_ep3_s42": {
+    "auroc": 0.9975264257620452,
+    "pr_auc_average_precision": 0.9902825166776577
+  },
+  "ft_distilbert_lr2e-5_bs32_ep3_s42": {
+    "auroc": 0.9954215830875123,
+    "pr_auc_average_precision": 0.981983451747708
+  },
+  "ft_distilbert_lr5e-5_bs16_ep4_s42": {
+    "auroc": 0.9949760324483776,
+    "pr_auc_average_precision": 0.9811380714382592
+  }
+}

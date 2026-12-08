@@ -1,0 +1,25 @@
+[
+  {
+    "split": "validation",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "run_b": "ft_distilbert_lr5e-5_bs16_ep4_s42",
+    "metric": "f1_spam",
+    "delta": 0.0,
+    "ci_low": -0.016354873084198907,
+    "ci_high": 0.015856524343271977,
+    "n_examples": 774,
+    "method": "paired_bootstrap"
+  },
+  {
+    "split": "validation",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "run_b": "zero_shot_mobilebert_mnli",
+    "metric": "f1_spam",
+    "delta": 0.4475371611774993,
+    "ci_low": 0.3785715006018085,
+    "ci_high": 0.5223524050573298,
+    "n_examples": 774,
+    "method": "paired_bootstrap",
+    "note": "zero-shot scores reused from results/experiments/scores (7 d.p.); they reproduce the published validation confusion exactly"
+  }
+]

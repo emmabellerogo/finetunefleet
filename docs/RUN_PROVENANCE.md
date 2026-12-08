@@ -42,3 +42,9 @@ Commit the code before the test stage runs. The test-stage records will then car
 - **New runs:** from this change on, `training/train.py` defaults to `--data-pipeline hf_datasets`. That's the frozen split as a Hugging Face `datasets.Dataset` (`shared/hf_dataset.py`), checked row by row against the same split.
 - **Reproducing the earlier runs:** `--data-pipeline torch_dataset` uses the original path.
 - **The choice is recorded** in the manifest's `hyperparams.data_pipeline` and in `run_config.json`.
+
+## DistilBERT sweep (2026-12-07)
+- **Pre-registered first:** the three configurations and the selection rule (with the tie rule) were committed in `5387988` at 20:33:04 −0700, before any DistilBERT run. All three manifests record `git_sha` `5387988`, and the training code was committed in that state.
+- **Evaluator ran uncommitted:** `training/evaluate_distilbert.py` (validation scoring and selection) was run before it was committed. `results/experiments/distilbert/selection_distilbert.json` therefore records `git_sha` `5387988`, which doesn't contain that file. The evaluator is first committed together with its outputs, in the commit that adds this note. Claude (the coding assistant) made no edits to it after Emma ran it. No snapshot exists to prove the file is byte-identical to the version that ran.
+- **Exact tie:** `ft_distilbert_lr5e-5_bs32_ep3_s42` and `ft_distilbert_lr5e-5_bs16_ep4_s42` have identical validation confusion counts (F1 0.9680851063829787). The pre-registered order chose the first. Their paired Δ is 0.0 [−0.0164, +0.0159], so the two are not distinguishable on validation.
+- **BERT-Mini untouched:** `selection.json` and every BERT-Mini record are unchanged.

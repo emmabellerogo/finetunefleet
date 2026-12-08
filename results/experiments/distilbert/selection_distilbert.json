@@ -1,0 +1,109 @@
+{
+  "frozen_at": "2026-12-08T04:30:22.802760+00:00",
+  "family": "distilbert",
+  "selection_split": "validation",
+  "selection_metric": "f1_spam",
+  "rule": "DistilBERT configuration with the highest VALIDATION spam F1 (training/evaluate.py, via shared.inference, threshold 0.5). Exact ties (1e-12) -> earlier in DISTILBERT_ORDER ['lr5e-5_bs32_ep3', 'lr2e-5_bs32_ep3', 'lr5e-5_bs16_ep4']. Checkpoint within a run: best per-epoch VALIDATION spam F1, earliest epoch on ties. Test is never used for any choice. Deployment rule fixed in advance: the DistilBERT validation winner is served (brief requires distilbert-base-uncased); the BERT-Mini runs are supplementary and are not compared against it for selection. The test split was already scored once (2026-12-07) for the BERT-Mini selection and the zero-shot baseline; a DistilBERT test score is a second, disclosed use of that split.",
+  "rule_preregistered_in_commit": "5387988",
+  "tie_tolerance": 1e-12,
+  "tie_order": [
+    "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "ft_distilbert_lr2e-5_bs32_ep3_s42",
+    "ft_distilbert_lr5e-5_bs16_ep4_s42"
+  ],
+  "leaderboard_validation": [
+    {
+      "rank": 1,
+      "run_name": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+      "f1_spam": 0.9680851063829787,
+      "ci": [
+        0.9398874185265653,
+        0.9893645016797312
+      ],
+      "confusion": {
+        "tp": 91,
+        "fp": 1,
+        "fn": 5,
+        "tn": 677
+      },
+      "trainer_best_checkpoint_f1_spam": 0.9680851063829787,
+      "matches_trainer": true
+    },
+    {
+      "rank": 1,
+      "run_name": "ft_distilbert_lr5e-5_bs16_ep4_s42",
+      "f1_spam": 0.9680851063829787,
+      "ci": [
+        0.9400898617511522,
+        0.9895833333333334
+      ],
+      "confusion": {
+        "tp": 91,
+        "fp": 1,
+        "fn": 5,
+        "tn": 677
+      },
+      "trainer_best_checkpoint_f1_spam": 0.9680851063829787,
+      "matches_trainer": true
+    },
+    {
+      "rank": 2,
+      "run_name": "ft_distilbert_lr2e-5_bs32_ep3_s42",
+      "f1_spam": 0.9621621621621622,
+      "ci": [
+        0.9319371727748691,
+        0.9871875
+      ],
+      "confusion": {
+        "tp": 89,
+        "fp": 0,
+        "fn": 7,
+        "tn": 678
+      },
+      "trainer_best_checkpoint_f1_spam": 0.9621621621621622,
+      "matches_trainer": true
+    }
+  ],
+  "exact_tie_at_top": [
+    "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "ft_distilbert_lr5e-5_bs16_ep4_s42"
+  ],
+  "tie_resolution": "ft_distilbert_lr5e-5_bs32_ep3_s42 is earlier than ft_distilbert_lr5e-5_bs16_ep4_s42 in DISTILBERT_ORDER (pre-registered); no other criterion used",
+  "selected_fine_tuned_run": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+  "zero_shot_baseline_run": "zero_shot_mobilebert_mnli",
+  "validation_comparisons": [
+    {
+      "split": "validation",
+      "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+      "run_b": "ft_distilbert_lr5e-5_bs16_ep4_s42",
+      "metric": "f1_spam",
+      "delta": 0.0,
+      "ci_low": -0.016354873084198907,
+      "ci_high": 0.015856524343271977,
+      "n_examples": 774,
+      "method": "paired_bootstrap"
+    },
+    {
+      "split": "validation",
+      "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+      "run_b": "zero_shot_mobilebert_mnli",
+      "metric": "f1_spam",
+      "delta": 0.4475371611774993,
+      "ci_low": 0.3785715006018085,
+      "ci_high": 0.5223524050573298,
+      "n_examples": 774,
+      "method": "paired_bootstrap",
+      "note": "zero-shot scores reused from results/experiments/scores (7 d.p.); they reproduce the published validation confusion exactly"
+    }
+  ],
+  "deployment_intent": {
+    "predict": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "predict_zero_shot": "zero_shot_mobilebert_mnli"
+  },
+  "supersedes_for_deployment": "results/experiments/selection.json",
+  "supersede_reason": "brief variant (A) requires a model fine-tuned from distilbert-base-uncased; selection.json (BERT-Mini) is kept unchanged as supplementary evidence",
+  "bertmini_selection_unchanged": "ft_bertmini_lr3e-4_s42",
+  "test_split_disclosure": "The test split was already scored once, on 2026-12-07, after the BERT-Mini selection (results/experiments/selection.json) was frozen: for ft_bertmini_lr3e-4_s42, the zero-shot baseline zero_shot_mobilebert_mnli and the diagnostic zero_shot_mobilebert_mnli_valtuned (commit 5265838). The DistilBERT configurations and this rule were committed afterwards (5387988) and before any DistilBERT run. Any DistilBERT test score is therefore a second, pre-registered use of the previously used test split, not a first untouched evaluation.",
+  "test_plan": "not run by this module; a separate, explicitly approved step scores ft_distilbert_lr5e-5_bs32_ep3_s42 once on test (second use of the split, disclosed above)",
+  "git_sha": "5387988a68bbecfcbd82e75fccc7f5b4a676ced8"
+}
