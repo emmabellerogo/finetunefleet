@@ -2,3 +2,8 @@
 -r api/requirements.txt
 accelerate==0.33.0
 PyYAML==6.0.2
+# Hugging Face datasets: dataset preparation for training (shared/hf_dataset.py) and
+# db/load.py. 2.21.0 is the release contemporary with transformers 4.44.2 / huggingface-hub
+# 0.24.6; it needs pyarrow>=15; pinned to 17.0.0 to match requirements-dev (numpy 1.26). Not installed on Render.
+datasets==2.21.0
+pyarrow==17.0.0

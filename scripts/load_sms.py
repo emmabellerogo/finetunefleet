@@ -25,7 +25,7 @@ import os
 import sys
 import urllib.request
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from shared import sms_data as sd
 from shared.contracts import DATASET_SOURCE_URL
@@ -129,7 +129,10 @@ def _document_rows(version: str) -> List[Dict[str, object]]:
     ]
 
 
-def apply_to_supabase(version: str, batch_size: int = BATCH_SIZE) -> None:
+def apply_to_supabase(version: str, batch_size: int = BATCH_SIZE,
+                      rows: Optional[List[Dict[str, object]]] = None) -> None:
+    """Upsert dataset_versions, then documents. ``rows`` defaults to every corpus row
+    (db/load.py passes the same rows, read through a Hugging Face Dataset)."""
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_SERVICE_KEY")
     missing = [n for n, v in (("SUPABASE_URL", url), ("SUPABASE_SERVICE_KEY", key)) if not v]
@@ -150,7 +153,7 @@ def apply_to_supabase(version: str, batch_size: int = BATCH_SIZE) -> None:
     print(f"upserted dataset_versions[{version}]")
 
     # 2) Documents, batched and idempotent on (dataset_version, source_line).
-    rows = _document_rows(version)
+    rows = rows if rows is not None else _document_rows(version)
     for i in range(0, len(rows), batch_size):
         batch = rows[i:i + batch_size]
         client.table("documents").upsert(

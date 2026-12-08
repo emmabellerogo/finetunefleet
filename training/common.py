@@ -18,6 +18,11 @@ ZERO_SHOT_REVISION = "7bde1575aeaec3819a2ed901a35f114faf4a5318"
 FT_BASES = {
     "bert-mini": ("google/bert_uncased_L-4_H-256_A-4", "387825ce42dbb39b87911cdf8e383ee3b25184f8"),
     "bert-small": ("google/bert_uncased_L-4_H-512_A-8", "606e4d55252882ac25ba1f1d1a182075830f5a90"),
+    # Brief variant (A): "fine-tuned from distilbert-base-uncased" (canonical Hub id
+    # distilbert/distilbert-base-uncased). Revision = refs/main of the complete copy in the
+    # local HF cache (downloaded 2026-11-08); not re-checked against the Hub on 2026-12-07.
+    # The manifest records the revision and every saved file's sha256 either way.
+    "distilbert": ("distilbert/distilbert-base-uncased", "12040accade4e8a0f71eabdb258fecc2e7e948be"),
 }
 
 

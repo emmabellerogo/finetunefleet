@@ -36,3 +36,9 @@ The recorded fields are left exactly as written. This note adds context and corr
 
 ## Going forward
 Commit the code before the test stage runs. The test-stage records will then carry a `git_sha` that matches the code that produced them.
+
+## Data pipeline (added 2026-12-07)
+- **BERT-Mini runs:** all four `ft_bertmini_*_s42` runs were trained on the in-memory `EncodedDataset` (`torch.utils.data.Dataset`) in `training/train.py`. Their manifests have no `data_pipeline` field. That's the historical record and it isn't edited.
+- **New runs:** from this change on, `training/train.py` defaults to `--data-pipeline hf_datasets`. That's the frozen split as a Hugging Face `datasets.Dataset` (`shared/hf_dataset.py`), checked row by row against the same split.
+- **Reproducing the earlier runs:** `--data-pipeline torch_dataset` uses the original path.
+- **The choice is recorded** in the manifest's `hyperparams.data_pipeline` and in `run_config.json`.

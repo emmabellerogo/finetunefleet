@@ -2,6 +2,17 @@
 
     .venv/bin/python -m training.train --config baseline
     .venv/bin/python -m training.train --all
+    .venv/bin/python -m training.train --config lr5e-5_bs32_ep3      # DistilBERT anchor
+    .venv/bin/python -m training.train --all-distilbert
+    .venv/bin/python -m training.train --config baseline --data-pipeline torch_dataset   # legacy
+
+Data pipeline (``--data-pipeline``)
+* ``hf_datasets`` (default for every NEW run): the frozen split as a Hugging Face
+  ``datasets.Dataset`` (shared/hf_dataset.py), tokenised with ``Dataset.map``.
+* ``torch_dataset``: the in-memory ``EncodedDataset`` below. The four BERT-Mini runs
+  (ft_bertmini_*_s42) were trained this way; it is kept only so they can be reproduced
+  exactly as recorded. Both read the same frozen rows in the same order.
+The choice is recorded in the manifest's hyperparams and in run_config.json.
 
 Uses ONLY the train split for gradient updates and the VALIDATION split for per-epoch
 checkpoint selection. Never touches the test split. CPU only (deterministic, matches
@@ -34,8 +45,11 @@ from shared.sms_data import dataset_version_info, load_records, split_texts  # n
 from training.artifact_utils import manifest_files  # noqa: E402
 from training.common import (ARTIFACTS_DIR, FT_BASES, TRAINER_LOG_DIR, git_sha,  # noqa: E402
                              now_utc, versions, write_json)
-from training.configs import CONFIG_ORDER, get_config, run_name  # noqa: E402
+from training.configs import (ALL_CONFIG_KEYS, CONFIG_ORDER, DISTILBERT_ORDER,  # noqa: E402
+                              get_config, run_name)
 from training.metrics import compute_metrics as spam_metrics  # noqa: E402
+
+DATA_PIPELINES = ("hf_datasets", "torch_dataset")
 
 TRAIN_THREADS = 4  # fixed so CPU float reductions are reproducible run-to-run
 
@@ -83,7 +97,9 @@ def is_complete(key: str) -> bool:
         (TRAINER_LOG_DIR / name / "run_config.json").is_file()
 
 
-def train_one(key: str, force_fresh: bool = False) -> dict | None:
+def train_one(key: str, force_fresh: bool = False, data_pipeline: str = "hf_datasets") -> dict | None:
+    if data_pipeline not in DATA_PIPELINES:
+        raise ValueError(f"unknown data pipeline {data_pipeline!r}")
     cfg = get_config(key)
     name = run_name(key)
     if is_complete(key) and not force_fresh:
@@ -97,6 +113,7 @@ def train_one(key: str, force_fresh: bool = False) -> dict | None:
     records = load_records()
     tr_x, tr_y = split_texts(records, "train")
     va_x, va_y = split_texts(records, "validation")
+    # The test split is never loaded here.
 
     tok = AutoTokenizer.from_pretrained(base, revision=rev, local_files_only=True)
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -106,8 +123,16 @@ def train_one(key: str, force_fresh: bool = False) -> dict | None:
     # non-contiguous views; safetensors refuses those, so pack them once up front.
     for p in model.parameters():
         p.data = p.data.contiguous()
-    train_ds = EncodedDataset(tok, tr_x, tr_y, cfg["max_length"])
-    val_ds = EncodedDataset(tok, va_x, va_y, cfg["max_length"])
+    if data_pipeline == "hf_datasets":
+        from shared.hf_dataset import build_model_splits, tokenize_split
+
+        dsd = build_model_splits(records)  # checks equality with split_texts()
+        train_ds = tokenize_split(dsd["train"], tok, cfg["max_length"])
+        val_ds = tokenize_split(dsd["validation"], tok, cfg["max_length"])
+        del dsd  # drop the in-memory test split view; it is never used for training
+    else:
+        train_ds = EncodedDataset(tok, tr_x, tr_y, cfg["max_length"])
+        val_ds = EncodedDataset(tok, va_x, va_y, cfg["max_length"])
 
     class_weights = None
     if cfg["class_weighting"] == "inverse_frequency":
@@ -171,6 +196,7 @@ def train_one(key: str, force_fresh: bool = False) -> dict | None:
     files = manifest_files(out_dir)
     hyper = {k: v for k, v in cfg.items() if k not in ("seed", "base_key")}
     hyper["train_threads"] = TRAIN_THREADS
+    hyper["data_pipeline"] = data_pipeline
     manifest = ModelManifest(
         run_name=name, kind="fine_tuned", base_model=base, base_model_revision=rev,
         max_length=cfg["max_length"], decision_threshold=0.5,
@@ -185,7 +211,7 @@ def train_one(key: str, force_fresh: bool = False) -> dict | None:
         "run_name": name, "config": cfg, "base_model": base, "base_model_revision": rev,
         "dataset_version": dv.dataset_version, "dataset_fingerprint": dv.fingerprint,
         "train_examples": len(tr_y), "validation_examples": len(va_y),
-        "train_device": "cpu", "train_threads": TRAIN_THREADS,
+        "train_device": "cpu", "train_threads": TRAIN_THREADS, "data_pipeline": data_pipeline,
         "full_determinism": True, "train_duration_s": round(duration, 2),
         "resumed_from_checkpoint": Path(resume_from).name if resume_from else None,
         "train_duration_note": ("covers only the resumed portion" if resume_from
@@ -203,17 +229,22 @@ def train_one(key: str, force_fresh: bool = False) -> dict | None:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", choices=CONFIG_ORDER)
-    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--config", choices=ALL_CONFIG_KEYS)
+    ap.add_argument("--all", action="store_true", help="every BERT-Mini config (CONFIG_ORDER)")
+    ap.add_argument("--all-distilbert", action="store_true",
+                    help="every pre-registered DistilBERT config (DISTILBERT_ORDER)")
     ap.add_argument("--force", action="store_true",
                     help="retrain from scratch even if complete or a checkpoint exists "
                          "(DELETES artifacts/<run_name>/)")
+    ap.add_argument("--data-pipeline", choices=DATA_PIPELINES, default="hf_datasets",
+                    help="hf_datasets (default) or torch_dataset (legacy; reproduces the "
+                         "BERT-Mini runs exactly as recorded)")
     a = ap.parse_args()
-    keys = CONFIG_ORDER if a.all else [a.config]
-    if keys == [None]:
-        ap.error("give --config or --all")
+    if sum(bool(x) for x in (a.config, a.all, a.all_distilbert)) != 1:
+        ap.error("give exactly one of --config, --all, --all-distilbert")
+    keys = CONFIG_ORDER if a.all else DISTILBERT_ORDER if a.all_distilbert else [a.config]
     for k in keys:
-        train_one(k, force_fresh=a.force)
+        train_one(k, force_fresh=a.force, data_pipeline=a.data_pipeline)
 
 
 if __name__ == "__main__":
