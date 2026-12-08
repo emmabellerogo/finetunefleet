@@ -20,5 +20,4 @@ artifacts/*
 !artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42
 !artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8
 !artifacts/zero_shot_mobilebert_mnli
-!artifacts/zero_shot_mobilebert_mnli__int8
 artifacts/**/checkpoints

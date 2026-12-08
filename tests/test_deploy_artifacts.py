@@ -425,19 +425,43 @@ def test_committed_historical_selection_is_unchanged():
     assert sel["selected_fine_tuned_run"] == "ft_bertmini_lr3e-4_s42"
 
 
+def _served_manifest(slot: str, parent: str) -> str:
+    """The manifest Render must serve for a slot: the validated int8 variant if
+    selection_compression.json chose one, otherwise the original evaluated manifest."""
+    sel_path = REPO / "results" / "experiments" / "compression" / "selection_compression.json"
+    chosen = json.loads(sel_path.read_text(encoding="utf-8"))["chosen"][slot]
+    assert chosen["parent_run"] == parent
+    run = chosen["served_run"] or parent
+    return f"artifacts/{run}/manifest.json"
+
+
 def test_committed_render_blueprint_serves_the_locked_runs():
-    """Render serves the int8 serving variants derived from the locked (evaluated) runs."""
+    """Render serves, per slot, what selection_compression.json chose for the locked run."""
     text = (REPO / "render.yaml").read_text(encoding="utf-8")
     lock = _committed_lock()
     assert "plan: free" in text
     for key, slot in (("FINE_TUNED_MANIFEST", "fine_tuned"), ("ZERO_SHOT_MANIFEST", "zero_shot")):
         parent = lock[slot]["run_name"]
-        path = f"artifacts/{parent}__int8/manifest.json"
+        path = _served_manifest(slot, parent)
+        assert (REPO / path).is_file(), f"{path} does not exist"
         assert f'{key}\n        value: "{path}"' in text
-        derived = json.loads((REPO / path).read_text(encoding="utf-8"))
-        spec = derived["hyperparams"]["runtime_compression"]
-        assert spec["parent_run"] == parent
-        assert spec["parent_manifest_sha256"] == lock[slot]["manifest_sha256"]
+        served = json.loads((REPO / path).read_text(encoding="utf-8"))
+        spec = served["hyperparams"].get("runtime_compression")
+        if spec is not None:
+            assert spec["parent_run"] == parent
+            assert spec["parent_manifest_sha256"] == lock[slot]["manifest_sha256"]
+        else:
+            assert _sha((REPO / path).read_bytes()) == lock[slot]["manifest_sha256"]
+    assert "__int8" in text.split("FINE_TUNED_MANIFEST", 1)[1].split("\n", 2)[1]
+    assert "zero_shot_mobilebert_mnli__int8" not in text
     assert "artifacts/ft_bertmini" not in text
     assert "scripts.deploy_artifacts fetch" in text
     assert "FTF_FAKE_MODELS" not in text.split("envVars:", 1)[1]
+
+
+def test_committed_docker_check_serves_the_same_manifests_as_render():
+    render = (REPO / "render.yaml").read_text(encoding="utf-8")
+    docker = (REPO / "deploy" / "linux-check" / "Dockerfile").read_text(encoding="utf-8")
+    for key in ("FINE_TUNED_MANIFEST", "ZERO_SHOT_MANIFEST"):
+        value = render.split(f"{key}\n        value: ", 1)[1].split("\n", 1)[0].strip('"')
+        assert f"{key}={value}" in docker

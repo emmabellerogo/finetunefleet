@@ -1,0 +1,13 @@
+[
+  {
+    "split": "validation",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42__int8",
+    "run_b": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "metric": "f1_spam",
+    "delta": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0,
+    "n_examples": 774,
+    "method": "paired_bootstrap"
+  }
+]

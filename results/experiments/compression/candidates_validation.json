@@ -1,0 +1,90 @@
+{
+  "ft_distilbert_lr5e-5_bs32_ep3_s42": {
+    "linear+embedding": {
+      "n_examples": 774,
+      "label_disagreements": 0,
+      "max_abs_prob_diff": 0.02214604616165161,
+      "mean_abs_prob_diff": 0.00016786118230670546,
+      "f1_spam_original": 0.9680851063829787,
+      "f1_spam_compressed": 0.9680851063829787,
+      "delta_f1_compressed_minus_original": 0.0,
+      "delta_ci": [
+        0.0,
+        0.0
+      ],
+      "scope": "linear+embedding",
+      "passes_gate": true,
+      "state_fingerprint_sha256": "e4aefe212db186415525982ef30474ad0fa9ce00fcd2d5c630f6a44248b57c28",
+      "tensor_bytes_by_dtype": {
+        "int8": 66891264,
+        "float32": 548080
+      },
+      "load_s": 0.39
+    },
+    "linear": {
+      "n_examples": 774,
+      "label_disagreements": 0,
+      "max_abs_prob_diff": 0.014406144618988037,
+      "mean_abs_prob_diff": 0.0001294592992391784,
+      "f1_spam_original": 0.9680851063829787,
+      "f1_spam_compressed": 0.9680851063829787,
+      "delta_f1_compressed_minus_original": 0.0,
+      "delta_ci": [
+        0.0,
+        0.0
+      ],
+      "scope": "linear",
+      "passes_gate": true,
+      "state_fingerprint_sha256": "8a8cc8c8a8ab61894e35b2f6dd055710eb3c88ff16680145f8f9a9ed37f4df28",
+      "tensor_bytes_by_dtype": {
+        "float32": 95760392,
+        "int8": 43057152
+      },
+      "load_s": 0.3
+    }
+  },
+  "zero_shot_mobilebert_mnli": {
+    "linear+embedding": {
+      "n_examples": 774,
+      "label_disagreements": 15,
+      "max_abs_prob_diff": 0.047387316823005676,
+      "mean_abs_prob_diff": 0.008677304812913967,
+      "f1_spam_original": 0.5205479452054794,
+      "f1_spam_compressed": 0.5121107266435986,
+      "delta_f1_compressed_minus_original": -0.008437218561880844,
+      "delta_ci": [
+        -0.028940684852641875,
+        0.00913981226604371
+      ],
+      "scope": "linear+embedding",
+      "passes_gate": false,
+      "state_fingerprint_sha256": "26ca907210d82e69f7b8adb92db889059fcf8b53d957b728fb012301d82a21d2",
+      "tensor_bytes_by_dtype": {
+        "int8": 24420608,
+        "float32": 1146108
+      },
+      "load_s": 0.55
+    },
+    "linear": {
+      "n_examples": 774,
+      "label_disagreements": 11,
+      "max_abs_prob_diff": 0.04518631100654602,
+      "mean_abs_prob_diff": 0.008577324392560398,
+      "f1_spam_original": 0.5205479452054794,
+      "f1_spam_compressed": 0.5190311418685121,
+      "delta_f1_compressed_minus_original": -0.001516803336967354,
+      "delta_ci": [
+        -0.01722116131416029,
+        0.011336220631856584
+      ],
+      "scope": "linear",
+      "passes_gate": false,
+      "state_fingerprint_sha256": "bd6247d5e64e8d4abf9f5dcc31a576797407bd72fb0d97c1a7d8e24355671f02",
+      "tensor_bytes_by_dtype": {
+        "float32": 17701900,
+        "int8": 20250624
+      },
+      "load_s": 0.54
+    }
+  }
+}

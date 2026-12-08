@@ -21,7 +21,7 @@ ENV PIP_NO_CACHE_DIR=1 \
     MALLOC_MMAP_THRESHOLD_=131072 \
     SUPABASE_TIMEOUT_S=10 \
     FINE_TUNED_MANIFEST=artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json \
-    ZERO_SHOT_MANIFEST=artifacts/zero_shot_mobilebert_mnli__int8/manifest.json
+    ZERO_SHOT_MANIFEST=artifacts/zero_shot_mobilebert_mnli/manifest.json
 
 WORKDIR /app
 COPY api/requirements.txt api/requirements.txt

@@ -1,7 +1,19 @@
 # Serving on Render Free: int8-weight variants of the evaluated models
 
-> **Status: code and tests prepared. Nothing has been scored, compressed, published or deployed.**
+> **Status: validation fidelity run on committed code (`8334525`). Variants not yet published or deployed.**
 > Memory on Linux is **unverified**. macOS numbers don't prove the 512 MB limit.
+
+## Results (validation, 774 examples; `results/experiments/compression/`)
+| Model | Candidate | Label disagreements | Δ spam F1 [95% CI] | max \|Δp\| | int8 / fp32 tensor bytes | Gate |
+|---|---|---|---|---|---|---|
+| DistilBERT winner | linear+embedding | 0 | 0.0000 [0.0000, 0.0000] | 2.2e-2 | 66.9 MB / 0.5 MB | **pass → served** |
+| DistilBERT winner | linear | 0 | 0.0000 [0.0000, 0.0000] | 1.4e-2 | 43.1 MB / 95.8 MB | pass |
+| Zero-shot MobileBERT | linear+embedding | 15 | −0.0084 [−0.0289, +0.0091] | 4.7e-2 | 24.4 MB / 1.1 MB | fail |
+| Zero-shot MobileBERT | linear | 11 | −0.0015 [−0.0172, +0.0113] | 4.5e-2 | 20.3 MB / 17.7 MB | fail |
+
+- **DistilBERT:** under the pre-registered rule, the first passing candidate (`linear+embedding`) is served as `ft_distilbert_lr5e-5_bs32_ep3_s42__int8`. Its fingerprint is `e4aefe21…57c28`.
+- **Zero-shot:** both candidates fail on label disagreements (more than 3), so the zero-shot endpoint serves the ORIGINAL fp32 model with unchanged scoring. No `zero_shot_mobilebert_mnli__int8` manifest exists.
+- **Served-pair estimate:** about 470–540 MB, at or above 512 MB. The estimates in the next section assumed both models compressed; see `docs/DEPLOYMENT.md` for the served pair.
 
 ## Why
 Render Free gives one process 512 MB and 0.1 CPU. Both endpoints load at startup. From the macOS measurements in `results/feasibility/SUMMARY.md`:

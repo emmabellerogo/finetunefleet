@@ -1,13 +1,13 @@
 # Render blueprint for the FineTuneFleet API (Cloud #2: FastAPI on Render).
 #
-# Plan: FREE (512 MB, 0.1 CPU). Both endpoints serve int8-WEIGHT variants of the evaluated
-# models (float32 arithmetic), built at startup from the UNCHANGED evaluated files:
+# Plan: FREE (512 MB, 0.1 CPU). Served pair (results/experiments/compression/selection_compression.json):
 #   /predict           artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json
-#   /predict_zero_shot artifacts/zero_shot_mobilebert_mnli__int8/manifest.json
-# These derived manifests exist only after training/compress_eval.py has chosen and
-# validated a variant (validation split only). See docs/COMPRESSION.md.
-# MEMORY IS UNVERIFIED: the fp32 pair is estimated at ~660-700 MB (over the limit); the int8
-# pair is estimated at ~420-470 MB from macOS numbers, which do not prove the Linux limit.
+#                      int8-weight variant (linear+embedding) of the evaluated DistilBERT winner,
+#                      built at startup from the UNCHANGED evaluated files; passed the validation gate
+#   /predict_zero_shot artifacts/zero_shot_mobilebert_mnli/manifest.json
+#                      the ORIGINAL fp32 zero-shot baseline (both int8 candidates failed the gate)
+# MEMORY IS UNVERIFIED: estimated ~470-540 MB from macOS numbers, at or above the 512 MB limit.
+# See docs/COMPRESSION.md and docs/DEPLOYMENT.md.
 # In the Render dashboard: New -> Blueprint -> this repo. Variables marked "sync: false" are
 # secrets or deployment-specific values: Render asks for them in the dashboard; they are never
 # stored in this file. See docs/DEPLOYMENT.md.
@@ -44,7 +44,7 @@ services:
       - key: FINE_TUNED_MANIFEST
         value: "artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json"
       - key: ZERO_SHOT_MANIFEST
-        value: "artifacts/zero_shot_mobilebert_mnli__int8/manifest.json"
+        value: "artifacts/zero_shot_mobilebert_mnli/manifest.json"
       # Optional override for the bundle URL recorded in deploy/artifact_lock.json. Leave EMPTY:
       # the lock already names the published release asset, and its sha256 is checked either way.
       - key: FINE_TUNED_BUNDLE_URL
@@ -64,9 +64,9 @@ services:
         value: "false"
       - key: MALLOC_ARENA_MAX
         value: "2"
-      # Fixed mmap threshold: tensors over 128 KiB are always mmap-allocated, so the fp32
-      # zero-shot weights freed during conversion go back to the OS instead of staying in
-      # the heap (glibc otherwise raises the threshold dynamically).
+      # Fixed mmap threshold: tensors over 128 KiB are always mmap-allocated, so memory freed
+      # while loading (e.g. fp32 tensors read and compressed one by one) goes back to the OS
+      # instead of staying in the heap (glibc otherwise raises the threshold dynamically).
       - key: MALLOC_MMAP_THRESHOLD_
         value: "131072"
       - key: SUPABASE_TIMEOUT_S

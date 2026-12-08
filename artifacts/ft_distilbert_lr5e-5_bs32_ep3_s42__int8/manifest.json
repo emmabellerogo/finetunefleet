@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "run_name": "ft_distilbert_lr5e-5_bs32_ep3_s42__int8",
+  "kind": "fine_tuned",
+  "task": "sms_spam_binary",
+  "labels": [
+    "ham",
+    "spam"
+  ],
+  "positive_label": "spam",
+  "base_model": "distilbert/distilbert-base-uncased",
+  "base_model_revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+  "max_length": 128,
+  "decision_threshold": 0.5,
+  "prompt_template": null,
+  "verbalizers": null,
+  "zero_shot_method": null,
+  "provenance_note": null,
+  "dataset_version": "uci-sms-v1-s42-0eca4351",
+  "dataset_fingerprint": "0eca4351890ecc7b58f13613bc6558c3ab77c3cf6de33fdb2abcd50bdee8e862",
+  "hyperparams": {
+    "learning_rate": 5e-05,
+    "num_train_epochs": 3,
+    "per_device_train_batch_size": 32,
+    "per_device_eval_batch_size": 64,
+    "max_length": 128,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.06,
+    "lr_scheduler_type": "linear",
+    "class_weighting": "none",
+    "config_key": "lr5e-5_bs32_ep3",
+    "changed_factor": null,
+    "train_threads": 4,
+    "data_pipeline": "hf_datasets",
+    "runtime_compression": {
+      "method": "int8_weight_only_symmetric_per_channel",
+      "scope": "linear+embedding",
+      "excluded_modules": [
+        "classifier"
+      ],
+      "compute_dtype": "float32",
+      "implementation": "shared/compression.py",
+      "parent_run": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+      "parent_manifest_sha256": "04e6bc710e59a9c6dfe5ac6176de2ebadd82974fddcaf57fc214931f4984688b",
+      "state_fingerprint_sha256": "e4aefe212db186415525982ef30474ad0fa9ce00fcd2d5c630f6a44248b57c28",
+      "selected_by": "results/experiments/compression/selection_compression.json",
+      "preregistration_commit": "8334525d87db2126bf88a102e1509f4cf8573de9"
+    }
+  },
+  "seed": 42,
+  "best_checkpoint_step": 226,
+  "files": [
+    {
+      "path": "config.json",
+      "sha256": "5194b2cb5543289764b9e304d1277f35a309c710108bbe91360a71baf24248f8",
+      "bytes": 728
+    },
+    {
+      "path": "model.safetensors",
+      "sha256": "1431b4b1b5fee1e01f4175b68cd07c9edd93be329a0c081fffd323a05f1a4385",
+      "bytes": 267832560
+    },
+    {
+      "path": "special_tokens_map.json",
+      "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+      "bytes": 125
+    },
+    {
+      "path": "tokenizer.json",
+      "sha256": "79ea220416a57ca8acdf069d71875d5d2ddadef66021aeb6c120a7c546c04344",
+      "bytes": 711494
+    },
+    {
+      "path": "tokenizer_config.json",
+      "sha256": "77128cb6e818fc57e5d75f305bdc6b7ebf8c7e91228ec9d7f33f4fcb493bc0a7",
+      "bytes": 1196
+    },
+    {
+      "path": "vocab.txt",
+      "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "bytes": 231508
+    }
+  ],
+  "artifact_uri": null,
+  "git_sha": "8334525d87db2126bf88a102e1509f4cf8573de9",
+  "torch_version": "2.4.1",
+  "transformers_version": "4.44.2",
+  "created_at": "2026-12-08T05:03:47.561699+00:00"
+}

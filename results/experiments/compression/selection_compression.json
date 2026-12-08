@@ -1,0 +1,29 @@
+{
+  "frozen_at": "2026-12-08T05:04:37.009839+00:00",
+  "method": "int8_weight_only_symmetric_per_channel",
+  "rule": "int8_weight_only_symmetric_per_channel. Candidates in order ['linear+embedding', 'linear']. For each model, serve the first candidate whose VALIDATION fidelity vs the original fp32 model passes: label disagreements <= 3, |delta spam F1| <= 0.01, and the paired-bootstrap 95% CI of the delta contains 0. None passing -> not compressed. Test split not used.",
+  "candidates_order": [
+    "linear+embedding",
+    "linear"
+  ],
+  "max_label_disagreements": 3,
+  "max_abs_delta_f1": 0.01,
+  "preregistration_commit": "8334525d87db2126bf88a102e1509f4cf8573de9",
+  "selection_split": "validation",
+  "chosen": {
+    "fine_tuned": {
+      "parent_run": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+      "scope": "linear+embedding",
+      "served_run": "ft_distilbert_lr5e-5_bs32_ep3_s42__int8",
+      "state_fingerprint_sha256": "e4aefe212db186415525982ef30474ad0fa9ce00fcd2d5c630f6a44248b57c28"
+    },
+    "zero_shot": {
+      "parent_run": "zero_shot_mobilebert_mnli",
+      "scope": null,
+      "served_run": null
+    }
+  },
+  "eval_device": "cpu (Darwin arm64, 1 torch thread)",
+  "test_split": "not scored for any compressed model",
+  "git_sha": "8334525d87db2126bf88a102e1509f4cf8573de9"
+}
