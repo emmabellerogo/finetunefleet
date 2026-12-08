@@ -1,11 +1,14 @@
 # API tier (deployed on Render.com Free: 512 MB RAM, 0.1 CPU) -- PyTorch + Hugging Face Transformers.
 # CPU-only torch wheels on Linux come from the extra index below (the default PyPI wheel bundles CUDA).
-# Deliberately NOT installed here: accelerate (training-only; see requirements-train.txt).
+# accelerate is REQUIRED at run time: transformers 4.44.2 raises ImportError for
+# from_pretrained(..., low_cpu_mem_usage=True) without it (shared/zero_shot.py loads the zero-shot
+# model that way to avoid a second fp32 copy while loading). Same version as local evaluation.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.4.1
 transformers==4.44.2
 huggingface-hub==0.24.6
 safetensors
+accelerate==0.33.0
 numpy==1.26.4
 sentencepiece==0.2.0
 protobuf<5

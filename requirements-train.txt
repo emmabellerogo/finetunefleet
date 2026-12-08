@@ -1,6 +1,6 @@
 # Local training/evaluation only (never installed on Render or Streamlit Cloud).
 -r api/requirements.txt
-accelerate==0.33.0
+# accelerate comes from api/requirements.txt (the API needs it too).
 PyYAML==6.0.2
 # Hugging Face datasets: dataset preparation for training (shared/hf_dataset.py) and
 # db/load.py. 2.21.0 is the release contemporary with transformers 4.44.2 / huggingface-hub
