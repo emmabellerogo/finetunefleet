@@ -67,6 +67,8 @@ def metrics_rows(data: dict, is_mock: bool) -> List[dict]:
 def fmt_usd(value: Optional[float]) -> str:
     if value is None:
         return "assumption not yet set"
+    if value == 0:
+        return "$0.00"
     if value < 0.01:
         return f"${value:.4f}"
     return f"${value:,.2f}"

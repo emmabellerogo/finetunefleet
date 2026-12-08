@@ -73,8 +73,14 @@ def test_cost_batch_mock_flow(mock_app):
     at.button(key="cost_run").click().run()
     assert not at.exception, _texts(at.exception)
     values = _texts(at.tabs[2].metric)
-    assert values.count("assumption not yet set") >= 2
+    # Recorded defaults (ui/content/cost_assumptions.py): both fee estimates are set.
+    assert "assumption not yet set" not in values
+    assert "$0.00" in values  # hosting under the current free plans
+    assert any(v.startswith("$") and v != "$0.00" for v in values)  # frontier estimate
     assert "run the batch first" not in values
+    captions = " ".join(_texts(at.tabs[2].caption))
+    assert "https://developers.openai.com/api/docs/pricing" in captions
+    assert "not measured" in captions and "labor" in captions
 
 
 def test_live_secrets_with_unreachable_service_is_outage_not_mock(monkeypatch):
