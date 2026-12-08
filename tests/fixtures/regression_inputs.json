@@ -1,0 +1,13 @@
+{
+  "note": "Frozen reference inputs for the /predict regression test. Synthetic messages written for this test; none comes from the SMS corpus or from a user. Changing this file invalidates tests/fixtures/regression_reference.json.",
+  "inputs": [
+    {"id": "promo_prize", "text": "CONGRATULATIONS! You have been selected to receive a $500 gift card. Reply YES now to claim before midnight."},
+    {"id": "promo_shortcode", "text": "FREE entry to win a new phone this week. Text WIN to 80000 now. T&Cs apply, 18+ only."},
+    {"id": "account_alert", "text": "URGENT: your account will be suspended. Call 0800 000 000 today to verify your details."},
+    {"id": "dinner_plan", "text": "Are we still on for dinner at 7? I can pick up the bread on the way."},
+    {"id": "running_late", "text": "Running about ten minutes late, sorry. Save me a seat please."},
+    {"id": "homework", "text": "Did you finish the reading for tomorrow? I only got through chapter two."},
+    {"id": "thanks", "text": "Thanks for helping me move on Saturday, I owe you lunch."},
+    {"id": "short_ok", "text": "ok see you soon"}
+  ]
+}

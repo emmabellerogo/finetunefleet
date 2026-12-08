@@ -64,6 +64,8 @@ ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 # The ACTIVE selection. results/experiments/selection.json (BERT-Mini) is historical only.
 SELECTION = REPO_ROOT / "results" / "experiments" / "distilbert" / "selection_distilbert.json"
 LOCK_PATH = REPO_ROOT / "deploy" / "artifact_lock.json"
+# Which serving variant each slot uses (training/compress_eval.py; validation only).
+COMPRESSION_SELECTION = REPO_ROOT / "results" / "experiments" / "compression" / "selection_compression.json"
 DIST_DIR = REPO_ROOT / "dist"
 REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
 CHUNK = 1 << 20
@@ -90,6 +92,22 @@ def deployment_runs() -> Dict[str, str]:
         raise ArtifactError(f"{SELECTION.name}: deployment_intent does not match the selected run "
                             "and the primary zero-shot baseline")
     return {"fine_tuned": ft, "zero_shot": zs}
+
+
+def served_manifest_paths() -> Dict[str, Path]:
+    """The manifests the API serves: per slot, the validated int8 variant chosen in
+    selection_compression.json, else the evaluated run's own manifest."""
+    runs = deployment_runs()
+    chosen = {}
+    if COMPRESSION_SELECTION.is_file():
+        chosen = json.loads(COMPRESSION_SELECTION.read_text(encoding="utf-8")).get("chosen") or {}
+    out = {}
+    for slot, parent in runs.items():
+        c = chosen.get(slot) or {}
+        if c and c.get("parent_run") != parent:
+            raise ArtifactError(f"{COMPRESSION_SELECTION.name}: {slot} parent is not {parent}")
+        out[slot] = ARTIFACTS_DIR / (c.get("served_run") or parent) / "manifest.json"
+    return out
 
 
 def _manifest(run: str, kind: str) -> ModelManifest:
