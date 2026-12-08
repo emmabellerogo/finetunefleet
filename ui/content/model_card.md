@@ -45,7 +45,7 @@
 - **Splits:** train / validation / test. **TODO (pending real results):**
   dataset version, split counts and fingerprint.
 - **Selection:** the training checkpoint and the configuration were chosen using
-  **validation** spam F1 only. The test split was scored once, afterwards.
+  **validation** spam F1 only. The test split was scored only after selection: first on 2026-12-07 for the earlier BERT-Mini selection, then once more, as a disclosed second pre-registered use, for the selected DistilBERT run.
 
 ### Evaluation results (test split)
 

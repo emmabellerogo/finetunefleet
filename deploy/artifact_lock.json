@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "note": "Committed. No secrets. Weights are NOT in Git; the bundle is hosted separately.",
+  "fine_tuned": {
+    "run_name": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "manifest_path": "artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42/manifest.json",
+    "manifest_sha256": "04e6bc710e59a9c6dfe5ac6176de2ebadd82974fddcaf57fc214931f4984688b",
+    "base_model": "distilbert/distilbert-base-uncased",
+    "base_model_revision": "12040accade4e8a0f71eabdb258fecc2e7e948be",
+    "bundle_file": "ft_distilbert_lr5e-5_bs32_ep3_s42.tar.gz",
+    "bundle_sha256": "0935fb1da94e01aadab81b7641f658ab9b752dab6d2628df7518cd44cc5c54c1",
+    "bundle_bytes": 247310269,
+    "files": [
+      "config.json",
+      "model.safetensors",
+      "special_tokens_map.json",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "vocab.txt",
+      "manifest.json"
+    ],
+    "url": "https://github.com/emmabellerogo/finetunefleet/releases/download/model-v2-distilbert/ft_distilbert_lr5e-5_bs32_ep3_s42.tar.gz"
+  },
+  "zero_shot": {
+    "run_name": "zero_shot_mobilebert_mnli",
+    "manifest_path": "artifacts/zero_shot_mobilebert_mnli/manifest.json",
+    "manifest_sha256": "3838d1443160acc3b1fa35f7c3f621e2b540bd1451f490c89105b707bea0e123",
+    "hf_repo": "typeform/mobilebert-uncased-mnli",
+    "hf_revision": "7bde1575aeaec3819a2ed901a35f114faf4a5318",
+    "allow_patterns": [
+      "config.json",
+      "tokenizer*",
+      "vocab.txt",
+      "special_tokens_map.json",
+      "*.safetensors",
+      "pytorch_model.bin"
+    ]
+  },
+  "history": [
+    {
+      "run_name": "ft_bertmini_lr3e-4_s42",
+      "manifest_path": "artifacts/ft_bertmini_lr3e-4_s42/manifest.json",
+      "manifest_sha256": "74f11ca2bf22f2547ae4443b2d1c1d0145a8a41318f5caa4409211cea778523b",
+      "base_model": "google/bert_uncased_L-4_H-256_A-4",
+      "base_model_revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+      "bundle_file": "ft_bertmini_lr3e-4_s42.tar.gz",
+      "bundle_sha256": "6cabd866f12f3cdf9e9a3eecb86dcf5ef7c62d1e31be57ec10f465099b0b38ab",
+      "bundle_bytes": 41738600,
+      "files": [
+        "config.json",
+        "model.safetensors",
+        "special_tokens_map.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "vocab.txt",
+        "manifest.json"
+      ],
+      "url": "https://github.com/emmabellerogo/finetunefleet/releases/download/model-v1/ft_bertmini_lr3e-4_s42.tar.gz",
+      "status": "superseded (historical; not served)"
+    }
+  ]
+}

@@ -4,6 +4,13 @@
     .venv/bin/python -m scripts.publish_results --apply    # write to Supabase (service role)
     .venv/bin/python -m scripts.publish_results --distilbert           # dry run, DistilBERT active
     .venv/bin/python -m scripts.publish_results --distilbert --apply   # publish it
+    .venv/bin/python -m scripts.publish_results --distilbert --compressed  # + int8 serving variants
+
+``--compressed`` (needs --distilbert) adds the validated int8-weight serving variants from
+results/experiments/compression/ (training/compress_eval.py): one experiment row per served
+variant (``<run>__int8``; is_selected=false, is_deployed=false, hyperparams record the
+compression and the parent run), its VALIDATION row and the paired variant-vs-original
+comparison. No test row exists for a compressed variant.
 
 ``--distilbert`` adds the DistilBERT sweep (results/experiments/distilbert/) to the
 BERT-Mini records and makes selection_distilbert.json the ACTIVE selection:
@@ -89,6 +96,7 @@ ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 DATASET_RESULTS_DIR = REPO_ROOT / "results" / "dataset"
 DISTILBERT_DIR = RESULTS_DIR / "distilbert"
 TRAINER_LOG_DIR = REPO_ROOT / "logs" / "trainer"
+COMPRESSION_DIR = RESULTS_DIR / "compression"
 
 EXPERIMENT_UPDATE_FIELDS = (
     # Everything in ExperimentRecord except run_name (the key) and is_deployed.
@@ -263,6 +271,49 @@ def load_distilbert(base: Inputs, distil_dir: Optional[Path] = None,
             raise PublishError(f"{e.run_name}: dataset version {e.dataset_version} has no published counts")
     return Inputs(old_exps + new_exps, evals, comps, sel, manifests, counts,
                   historical_selections=[*base.historical_selections, base.selection])
+
+
+# --------------------------------------------------------------------------- compression
+def load_compressed(base: Inputs, comp_dir: Optional[Path] = None,
+                    artifacts_dir: Optional[Path] = None) -> Inputs:
+    """``base`` plus the int8-weight serving variants chosen on validation. No file is written."""
+    comp_dir = comp_dir or COMPRESSION_DIR
+    artifacts_dir = artifacts_dir or ARTIFACTS_DIR
+    sel = _read_json(comp_dir / "selection_compression.json")
+    if not isinstance(sel, dict) or sel.get("selection_split") != SELECTION_SPLIT:
+        raise PublishError("selection_compression.json must be a validation-only choice")
+    exps = {e.run_name: e for e in base.experiments}
+    manifests = dict(base.manifests)
+    new: List[ExperimentRecord] = []
+    for kind, c in (sel.get("chosen") or {}).items():
+        served, parent = c.get("served_run"), c.get("parent_run")
+        if not served:
+            continue
+        if parent not in exps or exps[parent].kind != kind:
+            raise PublishError(f"compressed variant {served}: parent {parent} is not a published {kind} run")
+        mp = artifacts_dir / served / "manifest.json"
+        if not mp.is_file():
+            raise PublishError(f"missing derived manifest artifacts/{served}/manifest.json")
+        try:
+            m = ModelManifest(**json.loads(mp.read_text(encoding="utf-8")))
+        except (ValidationError, json.JSONDecodeError, TypeError):
+            raise PublishError(f"derived manifest for {served} does not match ModelManifest") from None
+        spec = m.hyperparams.get("runtime_compression") or {}
+        if (m.run_name != served or spec.get("parent_run") != parent
+                or spec.get("state_fingerprint_sha256") != c.get("state_fingerprint_sha256")):
+            raise PublishError(f"derived manifest for {served} does not match selection_compression.json")
+        manifests[served] = m
+        p = exps[parent]
+        new.append(p.model_copy(update={
+            "run_name": served, "hyperparams": m.hyperparams, "is_selected": False,
+            "is_deployed": False, "train_duration_s": None, "train_device": None,
+            "notes": (f"SERVING VARIANT of {parent} (same trained weights, no retraining): "
+                      f"{spec.get('method')}, scope {spec.get('scope')}; chosen on VALIDATION "
+                      "fidelity only (selection_compression.json); not scored on test")}))
+    evals = list(base.evaluations) + _parse_list(comp_dir / "evaluations_validation.json", EvaluationRecord)
+    comps = list(base.comparisons) + _parse_list(comp_dir / "comparisons_validation.json", ComparisonRecord)
+    return Inputs(base.experiments + new, evals, comps, base.selection, manifests,
+                  base.dataset_counts, historical_selections=base.historical_selections)
 
 
 # --------------------------------------------------------------------------- validation
@@ -648,13 +699,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--distilbert", action="store_true",
                    help="add the DistilBERT sweep and make selection_distilbert.json the active "
                         "selection (the BERT-Mini selection is kept as historical evidence)")
+    p.add_argument("--compressed", action="store_true",
+                   help="with --distilbert: also add the validated int8-weight serving variants")
     args = p.parse_args(argv)
+    if args.compressed and not args.distilbert:
+        print("ERROR: --compressed needs --distilbert", file=sys.stderr)
+        return 1
     try:
         inp = load_inputs()
         move_from = None
         if args.distilbert:
             move_from = inp.selection.get("selected_fine_tuned_run")
             inp = load_distilbert(inp)
+        if args.compressed:
+            inp = load_compressed(inp)
+            for e in inp.experiments:
+                if "runtime_compression" in e.hyperparams:
+                    print(f"compressed serving variant: {e.run_name} "
+                          f"(parent {e.hyperparams['runtime_compression']['parent_run']}, "
+                          "validation only, not selected, not deployed)")
         problems = validate(inp)
         if problems:
             print("NOT PUBLISHABLE. Fix these first (nothing was written):", file=sys.stderr)

@@ -31,3 +31,5 @@ artifacts/**/generation_config.json
 artifacts/**/training_args.bin
 .hf-cache/
 *.log
+# Model bundles built by scripts/deploy_artifacts.py (hosted outside Git)
+dist/

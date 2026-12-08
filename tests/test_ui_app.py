@@ -9,7 +9,7 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 APP = str(Path(__file__).resolve().parents[1] / "ui" / "app.py")
-TABS = ["Try It", "Leaderboard", "Cost & Latency", "Concepts", "Model Card", "About & Privacy"]
+TABS = ["Try It", "Experiment Leaderboard", "Cost & Latency", "Concepts", "Model Card", "About & Privacy"]
 
 
 def _texts(elements):

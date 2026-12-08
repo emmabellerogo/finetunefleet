@@ -33,7 +33,7 @@ from views.common import (  # noqa: E402
     set_failure_streak,
 )
 
-TAB_NAMES = ["Try It", "Leaderboard", "Cost & Latency", "Concepts", "Model Card",
+TAB_NAMES = ["Try It", "Experiment Leaderboard", "Cost & Latency", "Concepts", "Model Card",
              "About & Privacy"]
 
 

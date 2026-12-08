@@ -1,5 +1,11 @@
 # Linux / Render-like feasibility check (NOT yet run)
 
+> **Status (2026-12-07): Linux memory feasibility is UNVERIFIED.**
+> - Docker is not installed, so neither this check nor `deploy/linux-check/` was run.
+> - The decision is to measure on Render itself after the first deploy (`docs/DEPLOYMENT.md`, step 7).
+> - Until that measurement is recorded here, no document should say the API fits in 512 MB.
+> - The current API memory check is `deploy/linux-check/Dockerfile` with `scripts/linux_memory_check.py`. The Dockerfile below is the earlier per-model check.
+
 The macOS numbers in `mac_2026-12-07.json` are **provisional**. Deployment
 feasibility stays unproven until this check (or an equivalent measurement on
 Render itself) is run on Linux under a 512 MB / 0.1 CPU limit. Nothing here was

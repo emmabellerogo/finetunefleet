@@ -1,5 +1,9 @@
 # Feasibility summary (PROVISIONAL, macOS arm64, 2026-12-07)
 
+> **Linux / Render memory: UNVERIFIED.** It will be measured on Render after the first deploy. See `LINUX_CHECK.md`.
+
+> **Served pair changed (2026-12-08):** `/predict` now serves DistilBERT (`ft_distilbert_lr5e-5_bs32_ep3_s42`), not bert-mini. The DistilBERT + MobileBERT-MNLI pair was **not measured**. Estimated from the rows below at about 660–700 MB, above 512 MB; the free-tier plan serves int8-weight variants instead; see `docs/COMPRESSION.md` (also unmeasured).
+
 **These are macOS numbers. They do not prove Linux / Render Free (512 MB, 0.1 CPU)
 compatibility.** macOS RSS accounting differs from Linux cgroup accounting and the
 0.1 CPU quota was not simulated. See `LINUX_CHECK.md` for the ready-to-run Linux check.

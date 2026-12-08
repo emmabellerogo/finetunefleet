@@ -1,21 +1,77 @@
-# Render.com blueprint for the FastAPI model service (Cloud #2).
-# In the Render dashboard: New -> Blueprint -> point at this repo.
-# Set SUPABASE_URL and SUPABASE_SERVICE_KEY as environment variables (secrets)
-# in the service settings after the first deploy.
+# Render blueprint for the FineTuneFleet API (Cloud #2: FastAPI on Render).
+#
+# Plan: FREE (512 MB, 0.1 CPU). Both endpoints serve int8-WEIGHT variants of the evaluated
+# models (float32 arithmetic), built at startup from the UNCHANGED evaluated files:
+#   /predict           artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json
+#   /predict_zero_shot artifacts/zero_shot_mobilebert_mnli__int8/manifest.json
+# These derived manifests exist only after training/compress_eval.py has chosen and
+# validated a variant (validation split only). See docs/COMPRESSION.md.
+# MEMORY IS UNVERIFIED: the fp32 pair is estimated at ~660-700 MB (over the limit); the int8
+# pair is estimated at ~420-470 MB from macOS numbers, which do not prove the Linux limit.
+# In the Render dashboard: New -> Blueprint -> this repo. Variables marked "sync: false" are
+# secrets or deployment-specific values: Render asks for them in the dashboard; they are never
+# stored in this file. See docs/DEPLOYMENT.md.
+#
+# Build: install the API's pinned requirements, then fetch + verify both models
+# (scripts/deploy_artifacts.py). The fine-tuned bundle is accepted only if its sha256 matches
+# deploy/artifact_lock.json and every file matches the committed manifest; the zero-shot model
+# is downloaded at the manifest's pinned commit. Any mismatch fails the build. Weights are
+# never committed to Git, and the API never falls back to fake models (FTF_FAKE_MODELS is
+# refused when RENDER is set).
 services:
   - type: web
-    name: fine-it-api
+    name: finetunefleet-api
     runtime: python
     plan: free
-    buildCommand: "pip install -r api/requirements.txt"
-    startCommand: "uvicorn api.main:app --host 0.0.0.0 --port $PORT"
+    buildCommand: "pip install -r api/requirements.txt && HF_HUB_OFFLINE=0 python -m scripts.deploy_artifacts fetch"
+    startCommand: "uvicorn api.main:app --host 0.0.0.0 --port $PORT --workers 1"
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.9"
+      # --- secrets (enter in the Render dashboard) ---
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_KEY
         sync: false
+      - key: PREDICTION_HASH_KEY
+        sync: false
+      # Only for a PRIVATE bundle host. Leave EMPTY for the public GitHub Release in the lock
+      # file. Sent to the first host only, never across a redirect.
+      - key: ARTIFACT_TOKEN
+        sync: false
+      # --- models served (committed manifests; weights fetched at build time) ---
+      - key: FINE_TUNED_MANIFEST
+        value: "artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json"
+      - key: ZERO_SHOT_MANIFEST
+        value: "artifacts/zero_shot_mobilebert_mnli__int8/manifest.json"
+      # Optional override for the bundle URL recorded in deploy/artifact_lock.json. Leave EMPTY:
+      # the lock already names the published release asset, and its sha256 is checked either way.
+      - key: FINE_TUNED_BUNDLE_URL
+        sync: false
+      # Keep the Hugging Face cache inside the project directory so files downloaded during
+      # the build are present at run time; run time is offline (no surprise downloads).
+      - key: HF_HOME
+        value: "/opt/render/project/src/.hf-cache"
+      - key: HF_HUB_OFFLINE
+        value: "1"
+      # --- runtime tuning for a small CPU instance ---
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MKL_NUM_THREADS
+        value: "1"
+      - key: TOKENIZERS_PARALLELISM
+        value: "false"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      # Fixed mmap threshold: tensors over 128 KiB are always mmap-allocated, so the fp32
+      # zero-shot weights freed during conversion go back to the OS instead of staying in
+      # the heap (glibc otherwise raises the threshold dynamically).
+      - key: MALLOC_MMAP_THRESHOLD_
+        value: "131072"
+      - key: SUPABASE_TIMEOUT_S
+        value: "10"
+      # The dashboard calls the API from the Streamlit server, not the browser, so CORS is
+      # not the access control here; "*" is acceptable for this teaching demo.
       - key: ALLOWED_ORIGINS
         value: "*"

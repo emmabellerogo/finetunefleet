@@ -1,0 +1,24 @@
+# Keep secrets, environments, raw data and unneeded weights out of Docker build contexts.
+.git
+.venv
+venv
+.env
+.env.*
+ui/.streamlit/secrets.toml
+**/__pycache__
+.pytest_cache
+.hf-cache
+dist
+data/raw
+data/processed
+logs
+results/experiments/scores
+
+# Only the two served runs' artifact folders (the memory check uses the local fine-tuned
+# weights; Render downloads them instead). Other runs' weights are not needed.
+artifacts/*
+!artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42
+!artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8
+!artifacts/zero_shot_mobilebert_mnli
+!artifacts/zero_shot_mobilebert_mnli__int8
+artifacts/**/checkpoints

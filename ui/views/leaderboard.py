@@ -73,8 +73,10 @@ def render(cfg: UiConfig) -> None:
     )
     st.info(
         "**How the model was chosen:** only the validation spam F1 was used to pick the "
-        "winning configuration. The test set was scored once, afterwards, and is shown "
-        "separately below. Do not compare runs by whether their intervals overlap; use "
+        "winning configuration. Test results come after each choice and are shown "
+        "separately below. The test split was first scored on 2026-12-07 for the earlier "
+        "BERT-Mini selection; the DistilBERT test result is a second, pre-registered use of "
+        "it, not a first untouched test. BERT-Mini rows are supplementary history. Do not compare runs by whether their intervals overlap; use "
         "the paired comparisons, which test the difference directly."
     )
 
@@ -82,9 +84,11 @@ def render(cfg: UiConfig) -> None:
     _table(board.split("validation"), sort_by, ascending)
     _comparisons(board.comparisons, "validation")
 
-    st.subheader("2. Final test results (held-out, scored once after choosing)")
-    st.caption(SPLIT_LABELS["test"] + ". Only the selected fine-tuned run and the "
-               "zero-shot baseline are scored here.")
+    st.subheader("2. Final test results (held-out, scored only after choosing)")
+    st.caption(SPLIT_LABELS["test"] + ". Scored here: the selected fine-tuned run, the "
+               "zero-shot baseline, and a separately labelled zero-shot diagnostic (the same "
+               "model with a threshold tuned on validation). The diagnostic is shown for "
+               "context only; it is not the baseline and was not used to choose anything.")
     _table(board.split("test"), sort_by, ascending)
     _comparisons(board.comparisons, "test")
 

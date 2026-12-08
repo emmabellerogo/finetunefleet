@@ -11,6 +11,13 @@ The label is ``spam`` iff probability >= ``scorer.decision_threshold``
 (copied from the manifest). The SAME code path is used for offline evaluation and
 for live prediction, so reported metrics describe exactly what the API serves.
 
+Compressed serving (see shared/compression.py and docs/COMPRESSION.md): a DERIVED manifest,
+``artifacts/<run>__int8/manifest.json``, is a copy of the evaluated run's manifest with a new
+run_name and ``hyperparams["runtime_compression"]``. Loading it reads the evaluated run's
+UNCHANGED files (verified against their sha256), builds the int8-weight model, and refuses to
+serve unless its state fingerprint equals the one recorded at validation. The scoring methods
+(tokenisation, batching, softmax, threshold) are the same code as for the original model.
+
 Privacy: nothing in this module logs, prints or embeds input text in exceptions.
 Torch threads are NOT changed here; the caller (API / scripts) decides, e.g. via
 :func:`configure_torch_threads`.
@@ -71,7 +78,7 @@ class FineTunedScorer:
     kind = "fine_tuned"
 
     def __init__(self, manifest: ModelManifest, artifact_dir: Path, *, verify: bool = True,
-                 batch_size: int = DEFAULT_BATCH_SIZE):
+                 batch_size: int = DEFAULT_BATCH_SIZE, compression: Optional[str] = None):
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
@@ -87,10 +94,17 @@ class FineTunedScorer:
         self.max_length = manifest.max_length
         self.batch_size = batch_size
         self.tokenizer = AutoTokenizer.from_pretrained(str(artifact_dir), local_files_only=True)
-        self.model = AutoModelForSequenceClassification.from_pretrained(
-            str(artifact_dir), local_files_only=True, low_cpu_mem_usage=True,
-            torch_dtype=torch.float32,
-        )
+        self.compression = compression
+        if compression:
+            # Never materialises the fp32 model: tensors are read and compressed one by one.
+            from shared.compression import load_compressed_from_safetensors
+
+            self.model = load_compressed_from_safetensors(artifact_dir, compression)
+        else:
+            self.model = AutoModelForSequenceClassification.from_pretrained(
+                str(artifact_dir), local_files_only=True, low_cpu_mem_usage=True,
+                torch_dtype=torch.float32,
+            )
         self.model.eval()
         if self.model.config.num_labels != 2:
             raise ValueError("fine-tuned model must have exactly 2 labels (ham, spam)")
@@ -114,21 +128,76 @@ class FineTunedScorer:
         return [int(p >= self.decision_threshold) for p in self.spam_probabilities(texts)]
 
 
+COMPRESSION_KEY = "runtime_compression"
+
+
 def load_scorer(manifest_path: PathLike, *, verify: bool = True,
-                batch_size: Optional[int] = None):
+                batch_size: Optional[int] = None, compression: Optional[str] = None):
     """Return a SpamScorer for ``manifest_path`` (fine_tuned or zero_shot).
 
     Fine-tuned weights are read from the manifest's directory. Zero-shot weights
     come from the Hugging Face cache at the pinned ``base_model_revision``
     (offline first; see :mod:`shared.zero_shot`).
+
+    ``compression`` (a scope from shared.compression.SCOPES) builds the int8-weight variant of
+    an ORIGINAL manifest; it is used by training/compress_eval.py. A DERIVED manifest (one
+    with ``hyperparams["runtime_compression"]``) is loaded through its parent, and its state
+    fingerprint must equal the recorded one.
     """
     manifest_path = Path(manifest_path)
     manifest = load_manifest(manifest_path)
     bs = batch_size or DEFAULT_BATCH_SIZE
+    spec = manifest.hyperparams.get(COMPRESSION_KEY)
+    if spec is not None:
+        if compression is not None:
+            raise ValueError("a derived (compressed) manifest cannot be compressed again")
+        return _load_derived(manifest_path, manifest, spec, verify=verify, batch_size=bs)
+    return _load(manifest_path, manifest, verify=verify, batch_size=bs, compression=compression)
+
+
+def _load(manifest_path: Path, manifest: ModelManifest, *, verify: bool, batch_size: int,
+          compression: Optional[str], artifact_dir: Optional[Path] = None):
     if manifest.kind == "fine_tuned":
-        return FineTunedScorer(manifest, manifest_path.parent, verify=verify, batch_size=bs)
+        return FineTunedScorer(manifest, artifact_dir or manifest_path.parent, verify=verify,
+                               batch_size=batch_size, compression=compression)
     if manifest.kind == "zero_shot":
         from shared.zero_shot import ZeroShotNLIScorer
 
-        return ZeroShotNLIScorer(manifest, batch_size=bs)
+        scorer = ZeroShotNLIScorer(manifest, batch_size=batch_size)
+        scorer.compression = compression
+        if compression:
+            # The zero-shot model (~100 MB fp32) is loaded, then converted module by module;
+            # the API loads it FIRST, while little else is resident.
+            from shared.compression import compress_inplace
+
+            compress_inplace(scorer.model, compression)
+            import gc
+
+            gc.collect()
+        return scorer
     raise ValueError(f"unknown manifest kind: {manifest.kind}")
+
+
+def _load_derived(manifest_path: Path, manifest: ModelManifest, spec, *, verify: bool,
+                  batch_size: int):
+    from shared.compression import METHOD, state_fingerprint
+
+    if not isinstance(spec, dict) or spec.get("method") != METHOD:
+        raise ValueError("unsupported runtime_compression method")
+    parent_dir = manifest_path.parent.parent / str(spec["parent_run"])
+    parent_path = parent_dir / "manifest.json"
+    if sha256_file(parent_path) != spec.get("parent_manifest_sha256"):
+        raise ValueError("parent manifest differs from the one the compressed run was validated on")
+    parent = load_manifest(parent_path)
+    for f in ("kind", "base_model", "base_model_revision", "max_length", "decision_threshold",
+              "prompt_template", "verbalizers", "zero_shot_method", "files"):
+        if getattr(parent, f) != getattr(manifest, f):
+            raise ValueError(f"derived manifest {f} differs from its parent")
+    scorer = _load(parent_path, manifest, verify=verify, batch_size=batch_size,
+                   compression=str(spec["scope"]), artifact_dir=parent_dir)
+    got = state_fingerprint(scorer.model)
+    if got != spec.get("state_fingerprint_sha256"):
+        raise ValueError("compressed model state differs from the validated one (fingerprint)")
+    scorer.state_fingerprint = got
+    scorer.parent_run = parent.run_name
+    return scorer

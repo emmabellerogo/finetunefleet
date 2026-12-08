@@ -143,7 +143,11 @@ class ModelRegistry:
     def load_all(self) -> None:
         self.loading = True
         try:
-            for slot in self.slots.values():
+            # Zero-shot first: with compressed serving it is briefly fp32 while it is
+            # converted, so that transient peak happens before the fine-tuned model is
+            # resident (shared/compression.py). Order does not change any prediction.
+            for endpoint in ("predict_zero_shot", "predict"):
+                slot = self.slots[endpoint]
                 if slot.scorer is None and slot.manifest_path:
                     self._load_slot(slot)
         finally:
