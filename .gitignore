@@ -14,3 +14,20 @@ venv/
 
 # OS
 .DS_Store
+
+# FineTuneFleet: large / downloaded / generated outputs (never commit)
+data/raw/
+data/processed/
+artifacts/**/*.safetensors
+artifacts/**/*.bin
+artifacts/**/*.pt
+artifacts/**/checkpoint-*/
+artifacts/**/tokenizer*
+artifacts/**/vocab*
+artifacts/**/spiece.model
+artifacts/**/special_tokens_map.json
+artifacts/**/config.json
+artifacts/**/generation_config.json
+artifacts/**/training_args.bin
+.hf-cache/
+*.log

@@ -1,0 +1,244 @@
+{
+  "dataset_version": "uci-sms-v1-s42-0eca4351",
+  "fingerprint": "0eca4351890ecc7b58f13613bc6558c3ab77c3cf6de33fdb2abcd50bdee8e862",
+  "dataset_version_row": {
+    "dataset_version": "uci-sms-v1-s42-0eca4351",
+    "dataset_name": "uci_sms_spam_collection",
+    "source_url": "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip",
+    "source_archive_sha256": "1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3",
+    "source_file_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "split_seed": 42,
+    "split_ratios": {
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15
+    },
+    "normalization": "nfkc-casefold-htmlent3-ws-v1",
+    "fingerprint": "0eca4351890ecc7b58f13613bc6558c3ab77c3cf6de33fdb2abcd50bdee8e862",
+    "counts": {
+      "train": {
+        "ham": 3162,
+        "spam": 449,
+        "rows": 3908,
+        "groups": 3611
+      },
+      "validation": {
+        "ham": 678,
+        "spam": 96,
+        "rows": 828,
+        "groups": 774
+      },
+      "test": {
+        "ham": 677,
+        "spam": 97,
+        "rows": 838,
+        "groups": 774
+      },
+      "excluded": {
+        "ham": 0,
+        "spam": 0,
+        "rows": 0,
+        "groups": 0
+      }
+    }
+  },
+  "source": {
+    "file_sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "archive_sha256": "1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3",
+    "archive_verified_locally": true,
+    "encoding": "utf-8"
+  },
+  "normalization": "nfkc-casefold-htmlent3-ws-v1",
+  "split_seed": 42,
+  "split_ratios_target_groups": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "split_csv": "data/splits/uci-sms-v1-s42-0eca4351.csv",
+  "stats": {
+    "total_rows": 5574,
+    "raw_label_counts": {
+      "ham": 4827,
+      "spam": 747
+    },
+    "raw_spam_pct": 13.402,
+    "total_groups": 5159,
+    "total_representatives": 5159,
+    "representative_spam_pct": 12.444,
+    "duplicates": {
+      "groups_with_more_than_one_row": 290,
+      "rows_in_duplicate_groups": 705,
+      "non_representative_rows_dropped_from_training_eval": 415,
+      "exact_duplicate_rows_by_source_sha256": 403,
+      "extra_rows_merged_only_by_normalization": 12,
+      "largest_group_size": 30
+    },
+    "conflicting_label_groups": 0,
+    "conflicting_label_rows_excluded": 0,
+    "per_split": {
+      "train": {
+        "rows": {
+          "ham": 3383,
+          "spam": 525
+        },
+        "representatives": {
+          "ham": 3162,
+          "spam": 449
+        },
+        "n_rows": 3908,
+        "n_groups": 3611,
+        "n_representatives": 3611,
+        "non_representative_duplicates": 297,
+        "spam_pct_representatives": 12.434,
+        "share_of_representatives_pct": 69.994,
+        "char_len_representatives": {
+          "ham": {
+            "n": 3162,
+            "min": 3,
+            "p25": 34.0,
+            "median": 53.0,
+            "p75": 89.0,
+            "p95": 159.0,
+            "max": 910
+          },
+          "spam": {
+            "n": 449,
+            "min": 13,
+            "p25": 129.0,
+            "median": 147.0,
+            "p75": 156.0,
+            "p95": 162.0,
+            "max": 223
+          }
+        }
+      },
+      "validation": {
+        "rows": {
+          "ham": 719,
+          "spam": 109
+        },
+        "representatives": {
+          "ham": 678,
+          "spam": 96
+        },
+        "n_rows": 828,
+        "n_groups": 774,
+        "n_representatives": 774,
+        "non_representative_duplicates": 54,
+        "spam_pct_representatives": 12.403,
+        "share_of_representatives_pct": 15.003,
+        "char_len_representatives": {
+          "ham": {
+            "n": 678,
+            "min": 2,
+            "p25": 34.0,
+            "median": 54.0,
+            "p75": 104.0,
+            "p95": 159.0,
+            "max": 384
+          },
+          "spam": {
+            "n": 96,
+            "min": 33,
+            "p25": 134.0,
+            "median": 150.0,
+            "p75": 158.0,
+            "p95": 164.0,
+            "max": 183
+          }
+        }
+      },
+      "test": {
+        "rows": {
+          "ham": 725,
+          "spam": 113
+        },
+        "representatives": {
+          "ham": 677,
+          "spam": 97
+        },
+        "n_rows": 838,
+        "n_groups": 774,
+        "n_representatives": 774,
+        "non_representative_duplicates": 64,
+        "spam_pct_representatives": 12.532,
+        "share_of_representatives_pct": 15.003,
+        "char_len_representatives": {
+          "ham": {
+            "n": 677,
+            "min": 3,
+            "p25": 34.0,
+            "median": 50.0,
+            "p75": 89.0,
+            "p95": 158.0,
+            "max": 611
+          },
+          "spam": {
+            "n": 97,
+            "min": 30,
+            "p25": 133.0,
+            "median": 152.0,
+            "p75": 157.0,
+            "p95": 161.39999999999998,
+            "max": 197
+          }
+        }
+      },
+      "excluded": {
+        "rows": {
+          "ham": 0,
+          "spam": 0
+        },
+        "representatives": {
+          "ham": 0,
+          "spam": 0
+        },
+        "n_rows": 0,
+        "n_groups": 0,
+        "n_representatives": 0,
+        "non_representative_duplicates": 0
+      }
+    },
+    "char_len_all_rows": {
+      "ham": {
+        "n": 4827,
+        "min": 2,
+        "p25": 33.0,
+        "median": 52.0,
+        "p75": 93.0,
+        "p95": 159.0,
+        "max": 910
+      },
+      "spam": {
+        "n": 747,
+        "min": 13,
+        "p25": 133.0,
+        "median": 149.0,
+        "p75": 157.0,
+        "p95": 162.0,
+        "max": 223
+      }
+    },
+    "leakage_checks": {
+      "group_sha256_overlap": {
+        "train~validation": 0,
+        "train~test": 0,
+        "validation~test": 0
+      },
+      "source_sha256_overlap": {
+        "train~validation": 0,
+        "train~test": 0,
+        "validation~test": 0
+      },
+      "normalized_text_overlap": {
+        "train~validation": 0,
+        "train~test": 0,
+        "validation~test": 0
+      },
+      "groups_spanning_multiple_splits": 0,
+      "groups_without_exactly_one_representative": 0,
+      "all_zero": true
+    }
+  }
+}
