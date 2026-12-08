@@ -1,0 +1,39 @@
+[
+  {
+    "run_name": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "split": "test",
+    "n_examples": 774,
+    "n_spam": 97,
+    "f1_spam": {
+      "value": 0.9368421052631579,
+      "ci_low": 0.8979533858998144,
+      "ci_high": 0.9705925352597179
+    },
+    "precision_spam": {
+      "value": 0.956989247311828,
+      "ci_low": 0.9117647058823529,
+      "ci_high": 0.9902912621359223
+    },
+    "recall_spam": {
+      "value": 0.9175257731958762,
+      "ci_low": 0.8586929073342118,
+      "ci_high": 0.9687580541237113
+    },
+    "accuracy": {
+      "value": 0.9844961240310077,
+      "ci_low": 0.975452196382429,
+      "ci_high": 0.9922480620155039
+    },
+    "confusion": {
+      "tp": 89,
+      "fp": 4,
+      "fn": 8,
+      "tn": 673
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": 18.92,
+    "latency_ms_p95": 24.81,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  }
+]

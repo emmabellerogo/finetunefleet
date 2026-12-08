@@ -1,0 +1,12 @@
+{
+  "scored_at": "2026-12-08T04:34:59.106540+00:00",
+  "selected_run": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+  "selection_file": "results/experiments/distilbert/selection_distilbert.json",
+  "selection_commit": "87a25e6a4e9a28a91d82c753955c11949ec0c03f",
+  "selection_sha256": "92b0c18fe504c38cc02f44d9533b998b33fdbe2b53b8cde7a755bb037c0b79c5",
+  "test_split_use": "second, pre-registered use of the previously used test split",
+  "test_split_disclosure": "The test split was already scored once, on 2026-12-07, after the BERT-Mini selection (results/experiments/selection.json) was frozen: for ft_bertmini_lr3e-4_s42, the zero-shot baseline zero_shot_mobilebert_mnli and the diagnostic zero_shot_mobilebert_mnli_valtuned (commit 5265838). The DistilBERT configurations and this rule were committed afterwards (5387988) and before any DistilBERT run. Any DistilBERT test score is therefore a second, pre-registered use of the previously used test split, not a first untouched evaluation.",
+  "comparators_reused_from": "results/experiments/scores/*__test.json (published 2026-12-07)",
+  "bertmini_records_unchanged": true,
+  "git_sha": "87a25e6a4e9a28a91d82c753955c11949ec0c03f"
+}

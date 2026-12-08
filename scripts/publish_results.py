@@ -2,6 +2,22 @@
 
     .venv/bin/python -m scripts.publish_results            # dry run (default): no database
     .venv/bin/python -m scripts.publish_results --apply    # write to Supabase (service role)
+    .venv/bin/python -m scripts.publish_results --distilbert           # dry run, DistilBERT active
+    .venv/bin/python -m scripts.publish_results --distilbert --apply   # publish it
+
+``--distilbert`` adds the DistilBERT sweep (results/experiments/distilbert/) to the
+BERT-Mini records and makes selection_distilbert.json the ACTIVE selection:
+  * the three DistilBERT experiments are built from their committed manifests and Trainer
+    run_config.json files (is_selected only for the DistilBERT winner, is_deployed=false);
+  * their validation rows, the winner's test row and the paired comparisons are added;
+  * every BERT-Mini file is read unchanged. In the published rows, the earlier BERT-Mini
+    winner gets is_selected=false and a note naming it as the historical selection
+    (results/experiments/selection.json stays in Git as the evidence);
+  * the winner check is scoped to the selection's own leaderboard (the DistilBERT family)
+    and applies its pre-registered tie rule; BERT-Mini is not compared for selection;
+  * final_test_record.json must match the selection file and disclose the second test use;
+  * with --apply, the database selection may move ONLY from the historical BERT-Mini winner
+    to the DistilBERT winner. Any other selected row still stops the run.
 
 Reads only the files workstream B writes under ``results/experiments/``:
 ``experiments.json`` (ExperimentRecord), ``evaluations.json`` (EvaluationRecord),
@@ -49,7 +65,8 @@ import json
 import math
 import os
 import sys
-from dataclasses import dataclass
+import hashlib
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -70,6 +87,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = REPO_ROOT / "results" / "experiments"
 ARTIFACTS_DIR = REPO_ROOT / "artifacts"
 DATASET_RESULTS_DIR = REPO_ROOT / "results" / "dataset"
+DISTILBERT_DIR = RESULTS_DIR / "distilbert"
+TRAINER_LOG_DIR = REPO_ROOT / "logs" / "trainer"
 
 EXPERIMENT_UPDATE_FIELDS = (
     # Everything in ExperimentRecord except run_name (the key) and is_deployed.
@@ -95,6 +114,9 @@ class Inputs:
     selection: Dict[str, Any]
     manifests: Dict[str, ModelManifest]
     dataset_counts: Dict[str, Dict[str, Dict[str, int]]]  # version -> split -> counts
+    # Earlier selections kept as evidence (e.g. the BERT-Mini selection.json when the
+    # DistilBERT selection is active). Their winners may keep their TEST rows.
+    historical_selections: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _rel(path: Path) -> str:
@@ -156,6 +178,93 @@ def load_inputs(results_dir: Path = RESULTS_DIR, artifacts_dir: Path = ARTIFACTS
     return Inputs(experiments, evaluations, comparisons, selection, manifests, counts)
 
 
+# --------------------------------------------------------------------------- DistilBERT
+def _train_device(rc: Dict[str, Any]) -> Optional[str]:
+    if not rc:
+        return None
+    plat = rc.get("platform", {})
+    return f"cpu ({rc.get('train_threads')} threads, {plat.get('system')} {plat.get('machine')})"
+
+
+def load_distilbert(base: Inputs, distil_dir: Optional[Path] = None,
+                    artifacts_dir: Optional[Path] = None,
+                    trainer_dir: Optional[Path] = None) -> Inputs:
+    """``base`` (the BERT-Mini records, read unchanged) plus the DistilBERT sweep, with
+    selection_distilbert.json as the ACTIVE selection and base.selection kept as historical.
+    Builds new objects; no file is written."""
+    distil_dir = distil_dir or DISTILBERT_DIR
+    artifacts_dir = artifacts_dir or ARTIFACTS_DIR
+    trainer_dir = trainer_dir or TRAINER_LOG_DIR
+    sel_path = distil_dir / "selection_distilbert.json"
+    sel = _read_json(sel_path)
+    record = _read_json(distil_dir / "final_test_record.json")
+    if not isinstance(sel, dict) or sel.get("family") != "distilbert":
+        raise PublishError("selection_distilbert.json is not a DistilBERT selection")
+    winner = sel.get("selected_fine_tuned_run")
+    if record.get("selected_run") != winner:
+        raise PublishError("final_test_record.json names a different run than selection_distilbert.json")
+    if record.get("selection_sha256") != hashlib.sha256(sel_path.read_bytes()).hexdigest():
+        raise PublishError("final_test_record.json was produced from a different selection file")
+    if "second" not in str(record.get("test_split_use", "")):
+        raise PublishError("final_test_record.json does not disclose the second use of the test split")
+
+    historical = base.selection.get("selected_fine_tuned_run")
+    runs = [r["run_name"] for r in sel.get("leaderboard_validation", [])]
+    tied = set(sel.get("exact_tie_at_top") or [])
+    manifests = dict(base.manifests)
+    new_exps: List[ExperimentRecord] = []
+    for r in runs:
+        mp = artifacts_dir / r / "manifest.json"
+        if not mp.is_file():
+            raise PublishError(f"missing manifest for {r}: artifacts/{r}/manifest.json")
+        try:
+            m = ModelManifest(**json.loads(mp.read_text(encoding="utf-8")))
+        except (ValidationError, json.JSONDecodeError, TypeError):
+            raise PublishError(f"manifest for {r} does not match ModelManifest") from None
+        manifests[r] = m
+        rc_path = trainer_dir / r / "run_config.json"
+        rc = json.loads(rc_path.read_text(encoding="utf-8")) if rc_path.is_file() else {}
+        weights = next((f.sha256 for f in m.files if f.path == "model.safetensors"), None)
+        note = (f"DistilBERT sweep (brief variant A); changed factor(s) vs anchor: "
+                f"{m.hyperparams.get('changed_factor')}; ranked by selection_distilbert.json")
+        if r in tied:
+            note += ("; EXACT validation tie at the top, resolved by the pre-registered order"
+                     + (" (selected)" if r == winner else " (not selected)"))
+        new_exps.append(ExperimentRecord(
+            run_name=r, kind="fine_tuned", dataset_version=m.dataset_version,
+            base_model=m.base_model, base_model_revision=m.base_model_revision, seed=m.seed,
+            hyperparams=m.hyperparams, best_checkpoint_step=m.best_checkpoint_step,
+            train_examples=rc.get("train_examples"), train_duration_s=rc.get("train_duration_s"),
+            train_device=_train_device(rc), is_selected=(r == winner), is_deployed=False,
+            artifact_sha256=weights, git_sha=m.git_sha, notes=note))
+
+    old_exps = []
+    for e in base.experiments:
+        if e.run_name == historical:
+            e = e.model_copy(update={
+                "is_selected": False,
+                "notes": (f"{e.notes + '; ' if e.notes else ''}HISTORICAL selection: validation "
+                          "winner of the BERT-Mini sweep (results/experiments/selection.json, "
+                          "frozen 2026-12-08); superseded for deployment by "
+                          f"{winner} (selection_distilbert.json) because the brief requires "
+                          "distilbert-base-uncased; kept as supplementary evidence")})
+        old_exps.append(e)
+
+    evals = list(base.evaluations)
+    evals += _parse_list(distil_dir / "evaluations_validation.json", EvaluationRecord)
+    evals += _parse_list(distil_dir / "evaluations_test.json", EvaluationRecord)
+    comps = list(base.comparisons)
+    comps += _parse_list(distil_dir / "comparisons_validation.json", ComparisonRecord)
+    comps += _parse_list(distil_dir / "comparisons_test.json", ComparisonRecord)
+
+    counts = dict(base.dataset_counts)
+    for e in new_exps:
+        if e.dataset_version not in counts:
+            raise PublishError(f"{e.run_name}: dataset version {e.dataset_version} has no published counts")
+    return Inputs(old_exps + new_exps, evals, comps, sel, manifests, counts,
+                  historical_selections=[*base.historical_selections, base.selection])
+
+
 # --------------------------------------------------------------------------- validation
 def _dupes(items: Iterable) -> List:
     seen, out = set(), []
@@ -215,6 +324,15 @@ def validate(inp: Inputs) -> List[str]:
     winner = sel.get("selected_fine_tuned_run")
     baseline = sel.get("zero_shot_baseline_run")
     zs_allowed = {baseline, *(sel.get("zero_shot_diagnostic_runs") or [])} - {None}
+    historical = [h.get("selected_fine_tuned_run") for h in inp.historical_selections]
+    for h in inp.historical_selections:
+        zs_allowed |= {h.get("zero_shot_baseline_run"), *(h.get("zero_shot_diagnostic_runs") or [])} - {None}
+    for h in historical:
+        if h not in exps or exps[h].kind != "fine_tuned":
+            problems.append(f"historical selection {h} is not a fine-tuned experiment")
+        if h == winner:
+            problems.append(f"{h} is both the active and a historical selection")
+    test_allowed = {winner, *historical} | zs_allowed
     if sel.get("selection_split") != SELECTION_SPLIT:
         problems.append(f"selection.json: selection_split must be '{SELECTION_SPLIT}'")
     if sel.get("selection_metric") != SELECTION_METRIC:
@@ -238,17 +356,30 @@ def validate(inp: Inputs) -> List[str]:
     for name, e in exps.items():
         if e.kind == "fine_tuned" and name not in val:
             problems.append(f"{name}: no validation evaluation")
+    # The winner is compared with the runs its own selection ranked (its leaderboard, e.g. the
+    # DistilBERT family); without a leaderboard, with every fine-tuned run.
+    family = [r.get("run_name") for r in (sel.get("leaderboard_validation") or [])]
+    for r in family:
+        if r not in exps or r not in val:
+            problems.append(f"selection leaderboard run {r} has no experiment or validation row")
     if winner in val and exps[winner].kind == "fine_tuned":
-        ft_val = {n: ev.f1_spam.value for n, ev in val.items()
-                  if n in exps and exps[n].kind == "fine_tuned"}
+        pool = family or [n for n in val if n in exps and exps[n].kind == "fine_tuned"]
+        ft_val = {n: val[n].f1_spam.value for n in pool if n in val}
         best = max(ft_val.values())
-        if ft_val[winner] + EPS < best:
+        tol = sel.get("tie_tolerance")
+        order = sel.get("tie_order")
+        if tol is not None and order:
+            tied = [n for n in order if n in ft_val and best - ft_val[n] <= float(tol)]
+            if not tied or tied[0] != winner:
+                problems.append(f"selection winner {winner} is not the first of the runs tied at "
+                                f"the best validation spam F1 under its pre-registered order {tied}")
+        elif ft_val[winner] + EPS < best:
             problems.append(f"selection.json winner {winner} does not have the highest "
                             f"validation spam F1 ({ft_val[winner]:.4f} < {best:.4f})")
     for ev in inp.evaluations:
-        if ev.split == TEST_SPLIT and ev.run_name != winner and ev.run_name not in zs_allowed:
-            problems.append(f"{ev.run_name}: has a TEST row but is neither the selected run nor a "
-                            "zero-shot run named in selection.json")
+        if ev.split == TEST_SPLIT and ev.run_name not in test_allowed:
+            problems.append(f"{ev.run_name}: has a TEST row but is neither the selected run, a "
+                            "historical selection, nor a zero-shot run named in a selection")
 
     # --- metric sanity and split counts
     for ev in inp.evaluations:
@@ -289,7 +420,7 @@ def validate(inp: Inputs) -> List[str]:
             problems.append(f"comparison {c.run_a} - {c.run_b} ({c.split}): delta outside its CI")
         if c.split == TEST_SPLIT:
             for r in (c.run_a, c.run_b):
-                if r != winner and r not in zs_allowed:
+                if r not in test_allowed:
                     problems.append(f"test comparison uses {r}, which may not be scored on test")
     return problems
 
@@ -329,10 +460,22 @@ def describe_plan(inp: Inputs) -> List[str]:
     sel = inp.selection
     lines = [
         f"dataset version(s): {', '.join(sorted(inp.dataset_counts))}",
-        f"selection: {sel.get('selected_fine_tuned_run')} (validation {PRIMARY_METRIC}); "
+        f"{'ACTIVE ' if inp.historical_selections else ''}selection: "
+        f"{sel.get('selected_fine_tuned_run')} (validation {PRIMARY_METRIC}); "
         f"zero-shot baseline: {sel.get('zero_shot_baseline_run')}",
-        f"experiments ({len(inp.experiments)}):",
     ]
+    for h in inp.historical_selections:
+        lines.append(f"historical selection kept as evidence: {h.get('selected_fine_tuned_run')} "
+                     "(is_selected -> false in the published row; its file is unchanged)")
+    if sel.get("exact_tie_at_top"):
+        lines.append(f"note: exact validation tie {sel['exact_tie_at_top']}, resolved by the "
+                     "pre-registered order")
+    if sel.get("family"):
+        lines.append(f"note: the winner is ranked within the {sel['family']} family only "
+                     "(pre-registered deployment rule); other families are not compared for selection")
+    if sel.get("test_split_disclosure"):
+        lines.append("note: the active run's TEST result is a second, disclosed use of the test split")
+    lines.append(f"experiments ({len(inp.experiments)}):")
     for e in inp.experiments:
         lines.append(f"  {e.run_name:40s} {e.kind:10s} is_selected={str(e.is_selected).lower()}")
     lines.append("  is_deployed: new rows -> false; existing rows -> left unchanged")
@@ -361,8 +504,13 @@ def _close(a: Any, b: Any) -> bool:
     return a == b
 
 
-def apply(inp: Inputs, client: Any, log=print) -> Dict[str, int]:
-    """Write to Supabase. Every guard runs before the first write."""
+def apply(inp: Inputs, client: Any, log=print,
+          allow_selection_move_from: Optional[str] = None) -> Dict[str, int]:
+    """Write to Supabase. Every guard runs before the first write.
+
+    ``allow_selection_move_from``: the ONE run that may currently be selected in the
+    database and will be unselected by this publish (the historical selection). Any other
+    selected row still stops the run."""
     names = [e.run_name for e in inp.experiments]
     winner = inp.selection["selected_fine_tuned_run"]
 
@@ -392,8 +540,15 @@ def apply(inp: Inputs, client: Any, log=print) -> Dict[str, int]:
                       (client.table("experiments").select("run_name").eq("is_selected", "true")
                        .execute().data or []) if r["run_name"] != winner]
     if other_selected:
-        raise PublishError(f"another experiment is already selected in the database "
-                           f"({', '.join(other_selected)}); refusing to move the selection")
+        movable = (allow_selection_move_from is not None
+                   and other_selected == [allow_selection_move_from]
+                   and allow_selection_move_from in {h.get("selected_fine_tuned_run")
+                                                     for h in inp.historical_selections})
+        if not movable:
+            raise PublishError(f"another experiment is already selected in the database "
+                               f"({', '.join(other_selected)}); refusing to move the selection")
+        log(f"selection will move: {allow_selection_move_from} -> {winner} (explicit, historical "
+            "selection kept as evidence)")
 
     existing_ids = [r["id"] for r in existing.values()]
     published = {}
@@ -417,18 +572,20 @@ def apply(inp: Inputs, client: Any, log=print) -> Dict[str, int]:
     # ---- 1. experiments
     stats = {"experiments_inserted": 0, "experiments_updated": 0,
              "evaluations_upserted": 0, "comparisons_upserted": 0}
-    to_insert = [experiment_insert_row(e) for e in inp.experiments if e.run_name not in existing]
-    if to_insert:
-        client.table("experiments").insert(to_insert).execute()
-        stats["experiments_inserted"] = len(to_insert)
-        log(f"inserted {len(to_insert)} experiment(s) with is_deployed=false: "
-            + ", ".join(r["run_name"] for r in to_insert))
+    # Updates first (this is where a historical selection is unselected), then inserts, so
+    # two rows are never selected at the same time.
     for e in inp.experiments:
         row = existing.get(e.run_name)
         if row is not None:
             client.table("experiments").update(experiment_payload(e)).eq("id", row["id"]).execute()
             stats["experiments_updated"] += 1
             log(f"updated {e.run_name} (is_deployed left as {str(bool(row.get('is_deployed'))).lower()})")
+    to_insert = [experiment_insert_row(e) for e in inp.experiments if e.run_name not in existing]
+    if to_insert:
+        client.table("experiments").insert(to_insert).execute()
+        stats["experiments_inserted"] = len(to_insert)
+        log(f"inserted {len(to_insert)} experiment(s) with is_deployed=false: "
+            + ", ".join(r["run_name"] for r in to_insert))
 
     ids = {r["run_name"]: int(r["id"]) for r in
            (client.table("experiments").select("id,run_name").in_("run_name", names).execute().data or [])}
@@ -488,9 +645,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--apply", action="store_true",
                    help="write to Supabase (default is a dry run that needs no database)")
+    p.add_argument("--distilbert", action="store_true",
+                   help="add the DistilBERT sweep and make selection_distilbert.json the active "
+                        "selection (the BERT-Mini selection is kept as historical evidence)")
     args = p.parse_args(argv)
     try:
         inp = load_inputs()
+        move_from = None
+        if args.distilbert:
+            move_from = inp.selection.get("selected_fine_tuned_run")
+            inp = load_distilbert(inp)
         problems = validate(inp)
         if problems:
             print("NOT PUBLISHABLE. Fix these first (nothing was written):", file=sys.stderr)
@@ -504,7 +668,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print("dry run: no database contacted, nothing written (use --apply to publish)")
             return 0
         _load_dotenv()
-        stats = apply(inp, make_client())
+        stats = apply(inp, make_client(), allow_selection_move_from=move_from)
         print("published: " + ", ".join(f"{k}={v}" for k, v in stats.items()))
         return 0
     except PublishError as exc:

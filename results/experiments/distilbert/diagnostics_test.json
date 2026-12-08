@@ -1,0 +1,8 @@
+{
+  "ft_distilbert_lr5e-5_bs32_ep3_s42": {
+    "threshold": 0.5,
+    "auroc": 0.9957971036562152,
+    "pr_auc_average_precision": 0.9816433207183184
+  },
+  "latency_note": "single-example p50/p95 over 100 validation texts after 5 warm-ups, cpu (Darwin arm64, 1 torch thread); not a Render measurement"
+}

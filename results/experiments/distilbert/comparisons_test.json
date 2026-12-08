@@ -1,0 +1,38 @@
+[
+  {
+    "split": "test",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "run_b": "zero_shot_mobilebert_mnli",
+    "metric": "f1_spam",
+    "method": "paired_bootstrap",
+    "role": "primary baseline",
+    "delta": 0.4248967127716904,
+    "ci_low": 0.3558910009516189,
+    "ci_high": 0.49736619139374405,
+    "n_examples": 774
+  },
+  {
+    "split": "test",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "run_b": "zero_shot_mobilebert_mnli_valtuned",
+    "metric": "f1_spam",
+    "method": "paired_bootstrap",
+    "role": "diagnostic baseline",
+    "delta": 0.34800961795351326,
+    "ci_low": 0.26184733308908664,
+    "ci_high": 0.4320048005647507,
+    "n_examples": 774
+  },
+  {
+    "split": "test",
+    "run_a": "ft_distilbert_lr5e-5_bs32_ep3_s42",
+    "run_b": "ft_bertmini_lr3e-4_s42",
+    "metric": "f1_spam",
+    "method": "paired_bootstrap",
+    "role": "descriptive only (earlier BERT-Mini selection; no choice depends on it)",
+    "delta": -0.00556627170019286,
+    "ci_low": -0.02867809807296521,
+    "ci_high": 0.015200237433986739,
+    "n_examples": 774
+  }
+]
