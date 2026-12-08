@@ -39,12 +39,19 @@ Database: [`db/migrations/002_finetunefleet.sql`](../db/migrations/002_finetunef
 10. **Nothing is committed, pushed, deployed or migrated** by agents. Weights,
     raw data, `.venv` and caches stay git-ignored. Small Trainer logs, manifests
     and result JSON are kept for the user to review and commit.
+11. **`is_selected` and `is_deployed` mean different things.** `is_selected`
+    marks the validation winner and is published with the results.
+    `is_deployed` is **never** set by publishing results; the publisher always
+    writes `false`. It is set in a separate manual step, and only after checking
+    that the live API serves that exact artifact:
+    - `GET /version` and `GET /healthz` report its `run_name` and `experiment_id`;
+    - the deployed manifest's file sha256s match the published artifact.
 
 ## File ownership (no one edits another stream's files)
 
 | Owner | Paths |
 |---|---|
-| **Integrator** | `shared/contracts.py`, `shared/schemas.py`, `db/migrations/*`, `docs/CONTRACTS.md`, `.gitignore`, `requirements*.txt`, `api/requirements.txt`, `ui/requirements.txt`, `render.yaml`, `README.md`, `MODEL_CARD.md`, `DATASET_CARD.md`, `ai_documentation/**`, `scripts/publish_results.py` |
+| **Integrator** | `shared/contracts.py`, `shared/schemas.py`, `db/migrations/*`, `docs/CONTRACTS.md`, `.gitignore`, `requirements*.txt`, `api/requirements.txt`, `ui/requirements.txt`, `render.yaml`, `README.md`, `MODEL_CARD.md`, `DATASET_CARD.md`, `ai_documentation/**`, `scripts/publish_results.py`, `tests/test_publish_results.py`, `docs/FLEETDECK_README.md`; also `ui/**` and `tests/test_ui_*.py` since D stopped |
 | **A: data** | `shared/sms_data.py`, `scripts/load_sms.py`, `data/README.md`, `data/splits/**`, `results/dataset/**`, `tests/test_data_*.py` |
 | **B: training/eval** | `shared/inference.py`, `shared/zero_shot.py`, `training/**`, `scripts/feasibility_memory.py`, `artifacts/**` (manifests only committed), `logs/trainer/**`, `results/experiments/**`, `results/feasibility/**`, `docs/ZERO_SHOT_PROVENANCE.md`, `tests/test_metrics_*.py`, `tests/test_inference_*.py` |
 | **C: API** | `api/**` (except `api/requirements.txt`), `tests/conftest.py`, `tests/test_api_*.py`, `tests/test_db_*.py`, `tests/test_behavioral_*.py`, `tests/test_supabase_*.py`; may delete the obsolete template tests `tests/test_training.py`, `tests/test_schema.py`, `tests/test_healthz.py`, `tests/test_supabase_roundtrip.py` |

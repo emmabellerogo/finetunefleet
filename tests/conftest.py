@@ -1,134 +1,111 @@
 """Shared pytest fixtures.
 
-The schema, health, and numerical tests run WITHOUT any cloud access by stubbing
-the db module with an in-memory store. The Supabase round-trip test is skipped
-unless real credentials are present, so `pytest` stays green in CI/offline.
+API tests build the app through ``api.main.create_app(registry, store, settings)``
+with fake scorers and an in-memory store, so they run fully offline: no
+network, no Supabase, no model weights, no torch import.
 """
 from __future__ import annotations
 
 import os
+from typing import List, Optional
 
 import pytest
 
-
-@pytest.fixture
-def client(monkeypatch):
-    """A TestClient with the Supabase layer stubbed by an in-memory fake."""
-    from fastapi.testclient import TestClient
-
-    from api import db
-
-    store = {
-        "datasets": {},
-        "runs": {},
-        "artifacts": {},
-        "sequence_metadata": [],
-    }
-    counters = {"datasets": 0, "runs": 0}
-
-    def insert_dataset(name, n_rows, seq_len, vocab_size, n_classes, seed):
-        counters["datasets"] += 1
-        row = {
-            "id": counters["datasets"],
-            "name": name,
-            "n_rows": n_rows,
-            "seq_len": seq_len,
-            "vocab_size": vocab_size,
-            "n_classes": n_classes,
-            "seed": seed,
-            "created_at": "2026-01-01T00:00:00+00:00",
-        }
-        store["datasets"][row["id"]] = row
-        return row
-
-    def get_dataset(dataset_id):
-        return store["datasets"].get(dataset_id)
-
-    def _new_run(extra, model_b64):
-        counters["runs"] += 1
-        row = {
-            "id": counters["runs"],
-            "accuracy": None,
-            "macro_f1": None,
-            "scratch_accuracy": None,
-            "val_loss": None,
-            "pretrain_run_id": None,
-            "created_at": "2026-01-01T00:00:00+00:00",
-            **extra,
-        }
-        store["runs"][row["id"]] = row
-        store["artifacts"][row["id"]] = model_b64
-        return row
-
-    def insert_pretrain_run(dataset_id, lr, batch_size, epochs, val_loss, model_b64):
-        return _new_run(
-            {
-                "dataset_id": dataset_id,
-                "run_type": "pretrain",
-                "lr": lr,
-                "batch_size": batch_size,
-                "epochs": epochs,
-                "val_loss": val_loss,
-            },
-            model_b64,
-        )
-
-    def insert_finetune_run(
-        dataset_id, pretrain_run_id, lr, batch_size, epochs, pretrained, scratch, model_b64
-    ):
-        return _new_run(
-            {
-                "dataset_id": dataset_id,
-                "run_type": "finetune",
-                "lr": lr,
-                "batch_size": batch_size,
-                "epochs": epochs,
-                "accuracy": pretrained["accuracy"] if pretrained else None,
-                "macro_f1": pretrained["macro_f1"] if pretrained else None,
-                "scratch_accuracy": scratch["accuracy"],
-                "pretrain_run_id": pretrain_run_id,
-            },
-            model_b64,
-        )
-
-    def get_run(run_id):
-        return store["runs"].get(run_id)
-
-    def get_run_artifact(run_id):
-        return store["artifacts"].get(run_id)
-
-    def latest_runs(limit=50):
-        return list(store["runs"].values())[-limit:][::-1]
-
-    def insert_sequence_metadata(run_id, sha256, length, label, class_name, confidence):
-        row = {
-            "id": len(store["sequence_metadata"]) + 1,
-            "run_id": run_id,
-            "sha256": sha256,
-            "length": length,
-            "label": label,
-            "class_name": class_name,
-            "confidence": confidence,
-        }
-        store["sequence_metadata"].append(row)
-        return row
-
-    monkeypatch.setattr(db, "ping", lambda: True)
-    monkeypatch.setattr(db, "insert_dataset", insert_dataset)
-    monkeypatch.setattr(db, "get_dataset", get_dataset)
-    monkeypatch.setattr(db, "insert_pretrain_run", insert_pretrain_run)
-    monkeypatch.setattr(db, "insert_finetune_run", insert_finetune_run)
-    monkeypatch.setattr(db, "get_run", get_run)
-    monkeypatch.setattr(db, "get_run_artifact", get_run_artifact)
-    monkeypatch.setattr(db, "latest_runs", latest_runs)
-    monkeypatch.setattr(db, "insert_sequence_metadata", insert_sequence_metadata)
-
-    from api.main import app
-
-    with TestClient(app) as c:
-        c._store = store  # expose for assertions
-        yield c
+TEST_HASH_KEY = b"test-only-hash-key-not-a-secret"
 
 
 def has_supabase_creds() -> bool:
     return bool(os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_SERVICE_KEY"))
+
+
+class RecordingScorer:
+    """Fake scorer: deterministic probability, records how often it ran."""
+
+    def __init__(self, kind: str, run_name: str, prob: float = 0.9, model_id: str = "fake/model",
+                 raises: Optional[Exception] = None):
+        self.kind, self.run_name, self.model_id = kind, run_name, model_id
+        self.prob, self.raises = prob, raises
+        self.n_texts = 0
+
+    def spam_probabilities(self, texts: List[str]) -> List[float]:
+        if self.raises is not None:
+            raise self.raises
+        self.n_texts += len(texts)
+        # Depends on the input so a cached/precomputed answer would be visible.
+        return [self.prob if "spam" in t.lower() or "free" in t.lower() else 1 - self.prob for t in texts]
+
+
+FT_RUN = "ft-distilbert-lr3e-5-s1"
+FT_RUN_2 = "ft-distilbert-lr5e-5-s1"
+ZS_RUN = "zs-flan-t5-small"
+
+
+@pytest.fixture
+def store():
+    from api.db import InMemoryStore
+
+    s = InMemoryStore()
+    ft = s.add_experiment(FT_RUN, "fine_tuned", is_selected=True, is_deployed=True, seed=1,
+                          hyperparams={"lr": 3e-5})
+    zs = s.add_experiment(ZS_RUN, "zero_shot", is_deployed=True)
+    ft2 = s.add_experiment(FT_RUN_2, "fine_tuned", seed=1, hyperparams={"lr": 5e-5})
+    # validation leaderboard (deliberately inserted out of order)
+    s.add_evaluation(zs, "validation", 0.55)
+    s.add_evaluation(ft2, "validation", 0.91)
+    s.add_evaluation(ft, "validation", 0.93)
+    # test rows: only selected FT + baseline, different numbers than validation
+    s.add_evaluation(ft, "test", 0.89)
+    s.add_evaluation(zs, "test", 0.52)
+    s.add_comparison("validation", ft, zs, 0.38, 0.30, 0.45)
+    s.add_comparison("test", ft, zs, 0.37, 0.29, 0.44)
+    return s
+
+
+@pytest.fixture
+def scorers():
+    return {
+        "fine_tuned": RecordingScorer("fine_tuned", FT_RUN, prob=0.97, model_id="distilbert-base-uncased"),
+        "zero_shot": RecordingScorer("zero_shot", ZS_RUN, prob=0.7, model_id="google/flan-t5-small"),
+    }
+
+
+@pytest.fixture
+def settings():
+    from api.settings import Settings
+
+    return Settings(
+        supabase_url="https://abcdefghijklmnop.supabase.co",
+        supabase_service_key=None,
+        prediction_hash_key=TEST_HASH_KEY,
+        allowed_origins=["http://localhost:8501"],
+    )
+
+
+@pytest.fixture
+def make_client():
+    """Factory: make_client(registry, store, settings) -> started TestClient."""
+    from fastapi.testclient import TestClient
+
+    from api.main import create_app
+
+    clients = []
+
+    def _make(registry, store, settings):
+        c = TestClient(create_app(registry=registry, store=store, settings=settings))
+        c.__enter__()  # run lifespan (resolves experiment ids)
+        clients.append(c)
+        return c
+
+    yield _make
+    for c in clients:
+        c.__exit__(None, None, None)
+
+
+@pytest.fixture
+def client(make_client, scorers, store, settings):
+    from api.models import ModelRegistry
+
+    registry = ModelRegistry.from_scorers(scorers["fine_tuned"], scorers["zero_shot"])
+    c = make_client(registry, store, settings)
+    c.store, c.scorers, c.registry = store, scorers, registry
+    return c

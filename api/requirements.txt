@@ -1,9 +1,17 @@
-# API tier (deployed on Render.com)
+# API tier (deployed on Render.com Free: 512 MB RAM, 0.1 CPU) -- PyTorch + Hugging Face Transformers.
+# CPU-only torch wheels on Linux come from the extra index below (the default PyPI wheel bundles CUDA).
+# Deliberately NOT installed here: accelerate (training-only; see requirements-train.txt).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.4.1
+transformers==4.44.2
+huggingface-hub==0.24.6
+safetensors
+numpy==1.26.4
+sentencepiece==0.2.0
+protobuf<5
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 pydantic==2.9.2
-# CPU-only torch keeps the Render build small and free-tier friendly.
-torch==2.4.1
-numpy==1.26.4
 supabase==2.7.4
 python-dotenv==1.0.1
+psutil==6.0.0

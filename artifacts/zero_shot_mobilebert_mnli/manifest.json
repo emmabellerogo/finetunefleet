@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "run_name": "zero_shot_mobilebert_mnli",
+  "kind": "zero_shot",
+  "task": "sms_spam_binary",
+  "labels": [
+    "ham",
+    "spam"
+  ],
+  "positive_label": "spam",
+  "base_model": "typeform/mobilebert-uncased-mnli",
+  "base_model_revision": "7bde1575aeaec3819a2ed901a35f114faf4a5318",
+  "max_length": 256,
+  "decision_threshold": 0.5,
+  "prompt_template": "This is {}.",
+  "verbalizers": {
+    "spam": "an advertisement",
+    "ham": "a conversation between friends"
+  },
+  "zero_shot_method": "nli_entailment_softmax_over_label_hypotheses",
+  "provenance_note": "typeform/mobilebert-uncased-mnli = google/mobilebert-uncased (pre-trained on BooksCorpus + English Wikipedia per MobileBERT paper, arXiv:2004.02984) fine-tuned on MultiNLI only (model card datasets: multi_nli). No SMS or spam-classification data is listed. Not independently re-verifiable: Typeform published no training script/logs. Rejected alternatives with VERIFIED SMS-spam exposure: google/flan-t5-small (Flan 2022 includes NIv2 task109_smsspamcollection_spamsmsdetection) and MoritzLaurer *-zeroshot-v1.x (sms_spam in training mix). See docs/ZERO_SHOT_PROVENANCE.md.",
+  "dataset_version": null,
+  "dataset_fingerprint": null,
+  "hyperparams": {
+    "calibration": "none",
+    "threshold_source": "a priori (0.5)",
+    "truncation": "only_first (premise)",
+    "method_frozen": "2026-12-07, before any SMS corpus row was read; chosen from 7 template/verbalizer variants on 8 invented messages (see docs/ZERO_SHOT_PROVENANCE.md)"
+  },
+  "seed": null,
+  "best_checkpoint_step": null,
+  "files": [],
+  "artifact_uri": "hf://typeform/mobilebert-uncased-mnli@7bde1575aeaec3819a2ed901a35f114faf4a5318",
+  "git_sha": "0620a21861c592be7c18f668e6748ba31b5be6cf",
+  "torch_version": "2.4.1",
+  "transformers_version": "4.44.2",
+  "created_at": "2026-12-08T02:26:00.877045Z"
+}

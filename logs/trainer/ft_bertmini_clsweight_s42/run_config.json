@@ -1,0 +1,46 @@
+{
+  "run_name": "ft_bertmini_clsweight_s42",
+  "config": {
+    "base_key": "bert-mini",
+    "learning_rate": 0.0001,
+    "num_train_epochs": 4,
+    "per_device_train_batch_size": 32,
+    "per_device_eval_batch_size": 64,
+    "max_length": 128,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.06,
+    "lr_scheduler_type": "linear",
+    "class_weighting": "inverse_frequency",
+    "seed": 42,
+    "config_key": "clsweight",
+    "changed_factor": "class_weighting",
+    "class_weights": [
+      0.570999,
+      4.021158
+    ]
+  },
+  "base_model": "google/bert_uncased_L-4_H-256_A-4",
+  "base_model_revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+  "dataset_version": "uci-sms-v1-s42-0eca4351",
+  "dataset_fingerprint": "0eca4351890ecc7b58f13613bc6558c3ab77c3cf6de33fdb2abcd50bdee8e862",
+  "train_examples": 3611,
+  "validation_examples": 774,
+  "train_device": "cpu",
+  "train_threads": 4,
+  "full_determinism": true,
+  "train_duration_s": 80.45,
+  "resumed_from_checkpoint": null,
+  "train_duration_note": "full run",
+  "global_step": 452,
+  "best_checkpoint_step": 452,
+  "best_validation_f1_spam_trainer": 0.9528795811518325,
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.11.15",
+    "torch_version": "2.4.1",
+    "transformers_version": "4.44.2"
+  },
+  "git_sha": "e6ee947259e1e6c2fd3e9f41b02e82f6d12be81c",
+  "created_at": "2026-12-08T02:46:56.292351+00:00"
+}

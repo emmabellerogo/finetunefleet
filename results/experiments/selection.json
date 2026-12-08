@@ -1,0 +1,57 @@
+{
+  "frozen_at": "2026-12-08T02:51:27.750776+00:00",
+  "dataset_version": "uci-sms-v1-s42-0eca4351",
+  "selection_split": "validation",
+  "selection_metric": "f1_spam",
+  "rule": "Configuration with the highest VALIDATION spam F1 (training/evaluate.py, via shared.inference, threshold 0.5). Exact ties (1e-12) -> earlier in CONFIG_ORDER ['baseline', 'lr3e-4', 'ep8', 'clsweight']. Checkpoint within a run: best per-epoch VALIDATION spam F1, earliest epoch on ties. Test is never used for any choice.",
+  "leaderboard_validation": [
+    {
+      "run_name": "ft_bertmini_lr3e-4_s42",
+      "f1_spam": 0.9732620320855615,
+      "ci": [
+        0.9473684210526315,
+        0.9942857142857143
+      ],
+      "trainer_best_checkpoint_f1_spam": 0.9732620320855615
+    },
+    {
+      "run_name": "ft_bertmini_ep8_s42",
+      "f1_spam": 0.9629629629629629,
+      "ci": [
+        0.9326424870466321,
+        0.9865544607033278
+      ],
+      "trainer_best_checkpoint_f1_spam": 0.9629629629629629
+    },
+    {
+      "run_name": "ft_bertmini_baseline_s42",
+      "f1_spam": 0.9574468085106383,
+      "ci": [
+        0.9239750190694126,
+        0.9834254143646409
+      ],
+      "trainer_best_checkpoint_f1_spam": 0.9574468085106383
+    },
+    {
+      "run_name": "ft_bertmini_clsweight_s42",
+      "f1_spam": 0.9528795811518325,
+      "ci": [
+        0.9183673469387755,
+        0.98
+      ],
+      "trainer_best_checkpoint_f1_spam": 0.9528795811518325
+    }
+  ],
+  "selected_fine_tuned_run": "ft_bertmini_lr3e-4_s42",
+  "zero_shot_baseline_run": "zero_shot_mobilebert_mnli",
+  "zero_shot_baseline_note": "a-priori frozen method, threshold 0.5; this is THE baseline",
+  "zero_shot_diagnostic_runs": [
+    "zero_shot_mobilebert_mnli_valtuned"
+  ],
+  "deployment_intent": {
+    "predict": "ft_bertmini_lr3e-4_s42",
+    "predict_zero_shot": "zero_shot_mobilebert_mnli"
+  },
+  "test_plan": "score test ONCE for ft_bertmini_lr3e-4_s42, zero_shot_mobilebert_mnli and the diagnostic zero_shot_mobilebert_mnli_valtuned; paired bootstrap delta spam F1 (selected - each zero-shot run). No re-selection after test.",
+  "git_sha": "e6ee947259e1e6c2fd3e9f41b02e82f6d12be81c"
+}

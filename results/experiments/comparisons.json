@@ -1,0 +1,41 @@
+[
+  {
+    "split": "validation",
+    "run_a": "ft_bertmini_lr3e-4_s42",
+    "run_b": "zero_shot_mobilebert_mnli",
+    "metric": "f1_spam",
+    "delta": 0.4527140868800821,
+    "ci_low": 0.38235851105890706,
+    "ci_high": 0.5284240331389632,
+    "method": "paired_bootstrap",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "n_examples": 774
+  },
+  {
+    "split": "validation",
+    "run_a": "ft_bertmini_lr3e-4_s42",
+    "run_b": "zero_shot_mobilebert_mnli_valtuned",
+    "metric": "f1_spam",
+    "delta": 0.3627357162960878,
+    "ci_low": 0.28332657517155335,
+    "ci_high": 0.4471641631226341,
+    "method": "paired_bootstrap",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "n_examples": 774
+  },
+  {
+    "split": "validation",
+    "run_a": "ft_bertmini_lr3e-4_s42",
+    "run_b": "ft_bertmini_ep8_s42",
+    "metric": "f1_spam",
+    "delta": 0.010299069122598592,
+    "ci_low": 0.0,
+    "ci_high": 0.026314686219099395,
+    "method": "paired_bootstrap",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "n_examples": 774
+  }
+]

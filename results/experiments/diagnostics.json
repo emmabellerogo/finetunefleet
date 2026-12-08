@@ -1,0 +1,40 @@
+{
+  "validation": {
+    "ft_bertmini_baseline_s42": {
+      "split": "validation",
+      "threshold": 0.5,
+      "auroc": 0.9923641838741396,
+      "pr_auc_average_precision": 0.9775529247991164
+    },
+    "ft_bertmini_lr3e-4_s42": {
+      "split": "validation",
+      "threshold": 0.5,
+      "auroc": 0.9939159292035398,
+      "pr_auc_average_precision": 0.9828466017217969
+    },
+    "ft_bertmini_ep8_s42": {
+      "split": "validation",
+      "threshold": 0.5,
+      "auroc": 0.9951296705998034,
+      "pr_auc_average_precision": 0.9822312120509143
+    },
+    "ft_bertmini_clsweight_s42": {
+      "split": "validation",
+      "threshold": 0.5,
+      "auroc": 0.9951143067846607,
+      "pr_auc_average_precision": 0.9820354943682218
+    },
+    "zero_shot_mobilebert_mnli": {
+      "split": "validation",
+      "threshold": 0.5,
+      "auroc": 0.853721116027532,
+      "pr_auc_average_precision": 0.5456529650985057
+    },
+    "zero_shot_mobilebert_mnli_valtuned": {
+      "split": "validation",
+      "threshold": 0.6421065,
+      "auroc": 0.853721116027532,
+      "pr_auc_average_precision": 0.5456529650985057
+    }
+  }
+}

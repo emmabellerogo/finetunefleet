@@ -1,0 +1,205 @@
+{
+  "status": "PROVISIONAL",
+  "caveat": "macOS arm64 measurements. They do NOT prove Linux/Render 512 MB compatibility: macOS RSS accounting (compressed/shared pages) differs from Linux cgroup memory accounting, wheels differ (Linux CPU torch), and the Render 0.1 CPU quota is not simulated (latency here is far lower than on Render). Run results/feasibility/LINUX_CHECK.md before deploying.",
+  "date": "2026-12-07",
+  "platform": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "release": "27.0.0",
+    "python": "3.11.15",
+    "torch": "2.4.1",
+    "transformers": "4.44.2",
+    "psutil": "6.0.0",
+    "cpu_count_logical": 8
+  },
+  "method": "fresh subprocess per scenario; CPU; torch.set_num_threads(1); RSS via psutil after each stage; peak = getrusage ru_maxrss; 1 warm-up call per model then 30 alternating single-text inferences on synthetic texts (2/3 short, 1/3 ~1000 chars); fp32 weights; zero-shot = 2 NLI pairs per text.",
+  "budget_mb": 512,
+  "scenarios": [
+    {
+      "scenario": "import_only",
+      "models": {
+        "ft": null,
+        "zs": null
+      },
+      "rss_mb": {
+        "python_start": 17.4,
+        "after_import": 211.2
+      },
+      "peak_rss_mb": 211.2,
+      "n_inferences": 0,
+      "text_lengths_chars": [
+        30,
+        1000
+      ],
+      "latency_ms": {},
+      "torch_threads": 1
+    },
+    {
+      "scenario": "pair_mini_mobilebert",
+      "models": {
+        "ft": {
+          "model": "google/bert_uncased_L-4_H-256_A-4",
+          "revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+          "params": 11171074,
+          "head": "untrained 2-label",
+          "max_length": 128
+        },
+        "zs": {
+          "model": "typeform/mobilebert-uncased-mnli",
+          "revision": "7bde1575aeaec3819a2ed901a35f114faf4a5318",
+          "params": 24583427,
+          "max_length": 256
+        }
+      },
+      "rss_mb": {
+        "python_start": 17.4,
+        "after_import": 211.5,
+        "after_load_finetuned": 317.3,
+        "after_load_zero_shot": 340.8,
+        "both_resident": 340.8,
+        "after_inferences": 431.0
+      },
+      "peak_rss_mb": 431.0,
+      "n_inferences": 30,
+      "text_lengths_chars": [
+        30,
+        1000
+      ],
+      "latency_ms": {
+        "ft": {
+          "n": 15,
+          "p50": 2.09,
+          "p95": 4.67
+        },
+        "zs": {
+          "n": 15,
+          "p50": 14.56,
+          "p95": 41.34
+        }
+      },
+      "torch_threads": 1
+    },
+    {
+      "scenario": "pair_small_mobilebert",
+      "models": {
+        "ft": {
+          "model": "google/bert_uncased_L-4_H-512_A-8",
+          "revision": "606e4d55252882ac25ba1f1d1a182075830f5a90",
+          "params": 28764674,
+          "head": "untrained 2-label",
+          "max_length": 128
+        },
+        "zs": {
+          "model": "typeform/mobilebert-uncased-mnli",
+          "revision": "7bde1575aeaec3819a2ed901a35f114faf4a5318",
+          "params": 24583427,
+          "max_length": 256
+        }
+      },
+      "rss_mb": {
+        "python_start": 17.4,
+        "after_import": 211.2,
+        "after_load_finetuned": 422.6,
+        "after_load_zero_shot": 438.5,
+        "both_resident": 438.5,
+        "after_inferences": 529.1
+      },
+      "peak_rss_mb": 529.1,
+      "n_inferences": 30,
+      "text_lengths_chars": [
+        30,
+        1000
+      ],
+      "latency_ms": {
+        "ft": {
+          "n": 15,
+          "p50": 5.9,
+          "p95": 11.45
+        },
+        "zs": {
+          "n": 15,
+          "p50": 14.83,
+          "p95": 42.14
+        }
+      },
+      "torch_threads": 1
+    },
+    {
+      "scenario": "pair_mini_distilbert",
+      "models": {
+        "ft": {
+          "model": "google/bert_uncased_L-4_H-256_A-4",
+          "revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+          "params": 11171074,
+          "head": "untrained 2-label",
+          "max_length": 128
+        },
+        "zs": {
+          "model": "typeform/distilbert-base-uncased-mnli",
+          "revision": "cfa538a0fddbbd978fefe8966c1aeff7ad409c90",
+          "params": 66955779,
+          "max_length": 256
+        }
+      },
+      "rss_mb": {
+        "python_start": 17.4,
+        "after_import": 211.2,
+        "after_load_finetuned": 317.2,
+        "after_load_zero_shot": 325.9,
+        "both_resident": 325.9,
+        "after_inferences": 538.0
+      },
+      "peak_rss_mb": 538.0,
+      "n_inferences": 30,
+      "text_lengths_chars": [
+        30,
+        1000
+      ],
+      "latency_ms": {
+        "ft": {
+          "n": 15,
+          "p50": 2.08,
+          "p95": 4.72
+        },
+        "zs": {
+          "n": 15,
+          "p50": 17.71,
+          "p95": 68.36
+        }
+      },
+      "torch_threads": 1
+    },
+    {
+      "scenario": "only_mobilebert",
+      "models": {
+        "ft": null,
+        "zs": {
+          "model": "typeform/mobilebert-uncased-mnli",
+          "revision": "7bde1575aeaec3819a2ed901a35f114faf4a5318",
+          "params": 24583427,
+          "max_length": 256
+        }
+      },
+      "rss_mb": {
+        "python_start": 17.3,
+        "after_import": 210.8,
+        "after_load_zero_shot": 280.9,
+        "after_inferences": 367.2
+      },
+      "peak_rss_mb": 367.2,
+      "n_inferences": 30,
+      "text_lengths_chars": [
+        30,
+        1000
+      ],
+      "latency_ms": {
+        "zs": {
+          "n": 30,
+          "p50": 14.59,
+          "p95": 46.06
+        }
+      },
+      "torch_threads": 1
+    }
+  ]
+}

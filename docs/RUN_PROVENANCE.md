@@ -1,0 +1,38 @@
+# Run provenance disclosure: training and validation ran on uncommitted code
+
+**Summary:** every training and evaluation run so far was executed while the code that ran it was **not yet committed**. The commit hashes recorded inside run files are what `git rev-parse HEAD` returned at the time. They identify the commit the working tree was based on, not the exact code that ran.
+
+The recorded fields are left exactly as written. This note adds context and corrects nothing in them.
+
+## What the recorded `git_sha` values mean
+
+| Record | Recorded `git_sha` | Created (UTC, from the file) | Code that actually ran |
+|---|---|---|---|
+| `artifacts/zero_shot_mobilebert_mnli/manifest.json` | `0620a21` | 2026-12-08 02:26:00 | Untracked `shared/zero_shot.py`, `training/make_zero_shot_manifest.py` |
+| `logs/trainer/ft_bertmini_baseline_s42/run_config.json` | `e6ee947` | 02:33:22 | Untracked `training/` and `shared/inference.py` |
+| `logs/trainer/ft_bertmini_lr3e-4_s42/run_config.json` | `e6ee947` | 02:34:51 | Same as the baseline |
+| `logs/trainer/ft_bertmini_ep8_s42/run_config.json` | `e6ee947` | 02:41:47 | Started on the same code as the baseline. Resumed from `checkpoint-113` on a modified `training/train.py` (see below) |
+| `logs/trainer/ft_bertmini_clsweight_s42/run_config.json` | `e6ee947` | 02:46:56 | Modified `training/train.py` |
+| `artifacts/zero_shot_mobilebert_mnli_valtuned/manifest.json` | `0620a21` | 02:49:58 | Written by `training/evaluate.py --stage validation`. Its `git_sha` was **copied from the base zero-shot manifest**; HEAD at the time was `e6ee947` |
+| `results/experiments/selection.json` | `e6ee947` | frozen 02:51:27 | Untracked `training/evaluate.py` |
+
+- `e6ee947` is the dataset commit; `0620a21` is the commit before it.
+- `training/`, `shared/inference.py` and `shared/zero_shot.py` were untracked during every run above. They are first committed in the checkpoint that adds this note.
+
+## A known code change between runs
+- **What changed:** after the baseline and lr3e-4 runs, and before ep8 resumed, workstream B edited `training/train.py`:
+  - it now skips runs that are already complete;
+  - it resumes an interrupted run from its newest checkpoint and records `resumed_from_checkpoint`;
+  - it adds `--force`.
+- **What B reported:** the configurations, model setup, data, metrics and checkpoint selection were not changed.
+- **Not independently checked:** no snapshot of the earlier file exists to compare against, so this is B's statement, not a verified diff.
+- **Supporting evidence:**
+  - The baseline was trained twice: once alone, and once again inside `--all` before the edit. Both runs gave the same best step and validation F1. The weight files were not compared.
+  - Re-scoring each saved model with `shared.inference` in `training/evaluate.py --stage validation` reproduced the Trainer's best validation spam F1 for all four runs, to every printed digit. That confirms the saved weights are the recorded best checkpoints. It does not prove the code was identical.
+
+## Other facts recorded in the run files
+- **ep8 was interrupted** after epoch 1, at the user's request, and resumed from `checkpoint-113`. Its `train_duration_s` covers only the resumed part.
+- **Selection came before test:** `selection.json` was written at 02:51:27 UTC, before any test-split scoring. The checkpoint commit that contains it was made before the test stage ran.
+
+## Going forward
+Commit the code before the test stage runs. The test-stage records will then carry a `git_sha` that matches the code that produced them.

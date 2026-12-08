@@ -1,0 +1,4 @@
+# Local training/evaluation only (never installed on Render or Streamlit Cloud).
+-r api/requirements.txt
+accelerate==0.33.0
+PyYAML==6.0.2

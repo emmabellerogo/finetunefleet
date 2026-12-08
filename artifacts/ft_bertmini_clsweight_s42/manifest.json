@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "run_name": "ft_bertmini_clsweight_s42",
+  "kind": "fine_tuned",
+  "task": "sms_spam_binary",
+  "labels": [
+    "ham",
+    "spam"
+  ],
+  "positive_label": "spam",
+  "base_model": "google/bert_uncased_L-4_H-256_A-4",
+  "base_model_revision": "387825ce42dbb39b87911cdf8e383ee3b25184f8",
+  "max_length": 128,
+  "decision_threshold": 0.5,
+  "prompt_template": null,
+  "verbalizers": null,
+  "zero_shot_method": null,
+  "provenance_note": null,
+  "dataset_version": "uci-sms-v1-s42-0eca4351",
+  "dataset_fingerprint": "0eca4351890ecc7b58f13613bc6558c3ab77c3cf6de33fdb2abcd50bdee8e862",
+  "hyperparams": {
+    "learning_rate": 0.0001,
+    "num_train_epochs": 4,
+    "per_device_train_batch_size": 32,
+    "per_device_eval_batch_size": 64,
+    "max_length": 128,
+    "weight_decay": 0.01,
+    "warmup_ratio": 0.06,
+    "lr_scheduler_type": "linear",
+    "class_weighting": "inverse_frequency",
+    "config_key": "clsweight",
+    "changed_factor": "class_weighting",
+    "class_weights": [
+      0.570999,
+      4.021158
+    ],
+    "train_threads": 4
+  },
+  "seed": 42,
+  "best_checkpoint_step": 452,
+  "files": [
+    {
+      "path": "config.json",
+      "sha256": "76c00e8c3afdb1eb4d06668d4162a57eed59cd02ef09564c5e646e07ae29ae10",
+      "bytes": 759
+    },
+    {
+      "path": "model.safetensors",
+      "sha256": "94846177564fbf5ebb4f2bf03765542d4476c417b86343f5ae26b1032f03b061",
+      "bytes": 44692608
+    },
+    {
+      "path": "special_tokens_map.json",
+      "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+      "bytes": 125
+    },
+    {
+      "path": "tokenizer.json",
+      "sha256": "79ea220416a57ca8acdf069d71875d5d2ddadef66021aeb6c120a7c546c04344",
+      "bytes": 711494
+    },
+    {
+      "path": "tokenizer_config.json",
+      "sha256": "ae57eda34a3d4e3bbab5edd30c5b7e4ee3c493fa48c2e1af1443b6bd619afc19",
+      "bytes": 1270
+    },
+    {
+      "path": "vocab.txt",
+      "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "bytes": 231508
+    }
+  ],
+  "artifact_uri": null,
+  "git_sha": "e6ee947259e1e6c2fd3e9f41b02e82f6d12be81c",
+  "torch_version": "2.4.1",
+  "transformers_version": "4.44.2",
+  "created_at": "2026-12-08T02:46:56.268794Z"
+}

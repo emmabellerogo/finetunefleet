@@ -1,0 +1,224 @@
+[
+  {
+    "run_name": "ft_bertmini_baseline_s42",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.9574468085106383,
+      "ci_low": 0.9239750190694126,
+      "ci_high": 0.9834254143646409
+    },
+    "precision_spam": {
+      "value": 0.9782608695652174,
+      "ci_low": 0.9444444444444444,
+      "ci_high": 1.0
+    },
+    "recall_spam": {
+      "value": 0.9375,
+      "ci_low": 0.8850464190981433,
+      "ci_high": 0.979381443298969
+    },
+    "accuracy": {
+      "value": 0.9896640826873385,
+      "ci_low": 0.9819121447028424,
+      "ci_high": 0.9961240310077519
+    },
+    "confusion": {
+      "tp": 90,
+      "fp": 2,
+      "fn": 6,
+      "tn": 676
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  },
+  {
+    "run_name": "ft_bertmini_lr3e-4_s42",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.9732620320855615,
+      "ci_low": 0.9473684210526315,
+      "ci_high": 0.9942857142857143
+    },
+    "precision_spam": {
+      "value": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0
+    },
+    "recall_spam": {
+      "value": 0.9479166666666666,
+      "ci_low": 0.9,
+      "ci_high": 0.9886363636363636
+    },
+    "accuracy": {
+      "value": 0.9935400516795866,
+      "ci_low": 0.9870801033591732,
+      "ci_high": 0.9987080103359173
+    },
+    "confusion": {
+      "tp": 91,
+      "fp": 0,
+      "fn": 5,
+      "tn": 678
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  },
+  {
+    "run_name": "ft_bertmini_ep8_s42",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.9629629629629629,
+      "ci_low": 0.9326424870466321,
+      "ci_high": 0.9865544607033278
+    },
+    "precision_spam": {
+      "value": 0.978494623655914,
+      "ci_low": 0.945637243191591,
+      "ci_high": 1.0
+    },
+    "recall_spam": {
+      "value": 0.9479166666666666,
+      "ci_low": 0.9,
+      "ci_high": 0.9886363636363636
+    },
+    "accuracy": {
+      "value": 0.9909560723514211,
+      "ci_low": 0.9844961240310077,
+      "ci_high": 0.9961240310077519
+    },
+    "confusion": {
+      "tp": 91,
+      "fp": 2,
+      "fn": 5,
+      "tn": 676
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  },
+  {
+    "run_name": "ft_bertmini_clsweight_s42",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.9528795811518325,
+      "ci_low": 0.9183673469387755,
+      "ci_high": 0.98
+    },
+    "precision_spam": {
+      "value": 0.9578947368421052,
+      "ci_low": 0.9120705244122965,
+      "ci_high": 0.9901960784313726
+    },
+    "recall_spam": {
+      "value": 0.9479166666666666,
+      "ci_low": 0.9,
+      "ci_high": 0.9886363636363636
+    },
+    "accuracy": {
+      "value": 0.9883720930232558,
+      "ci_low": 0.9805878552971576,
+      "ci_high": 0.9948320413436692
+    },
+    "confusion": {
+      "tp": 91,
+      "fp": 4,
+      "fn": 5,
+      "tn": 674
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  },
+  {
+    "run_name": "zero_shot_mobilebert_mnli",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.5205479452054794,
+      "ci_low": 0.4444444444444444,
+      "ci_high": 0.5858585858585859
+    },
+    "precision_spam": {
+      "value": 0.3877551020408163,
+      "ci_low": 0.31793650793650796,
+      "ci_high": 0.4583440721649484
+    },
+    "recall_spam": {
+      "value": 0.7916666666666666,
+      "ci_low": 0.7036935286935287,
+      "ci_high": 0.8681457431457431
+    },
+    "accuracy": {
+      "value": 0.8191214470284238,
+      "ci_low": 0.7906976744186046,
+      "ci_high": 0.8449612403100775
+    },
+    "confusion": {
+      "tp": 76,
+      "fp": 120,
+      "fn": 20,
+      "tn": 558
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  },
+  {
+    "run_name": "zero_shot_mobilebert_mnli_valtuned",
+    "split": "validation",
+    "n_examples": 774,
+    "n_spam": 96,
+    "f1_spam": {
+      "value": 0.6105263157894737,
+      "ci_low": 0.5263007518796993,
+      "ci_high": 0.6902677328062531
+    },
+    "precision_spam": {
+      "value": 0.6170212765957447,
+      "ci_low": 0.5208333333333334,
+      "ci_high": 0.7142857142857143
+    },
+    "recall_spam": {
+      "value": 0.6041666666666666,
+      "ci_low": 0.5047596795727637,
+      "ci_high": 0.7
+    },
+    "accuracy": {
+      "value": 0.9043927648578811,
+      "ci_low": 0.8837209302325582,
+      "ci_high": 0.9250645994832042
+    },
+    "confusion": {
+      "tp": 58,
+      "fp": 36,
+      "fn": 38,
+      "tn": 642
+    },
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "latency_ms_p50": null,
+    "latency_ms_p95": null,
+    "eval_device": "cpu (Darwin arm64, 1 torch thread)"
+  }
+]

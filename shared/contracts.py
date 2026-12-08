@@ -212,7 +212,13 @@ class ExperimentRecord(BaseModel):
     train_device: Optional[str] = None
     status: Literal["completed", "failed"] = "completed"
     is_selected: bool = Field(False, description="Winner on VALIDATION spam F1 (fine-tuned only)")
-    is_deployed: bool = False
+    is_deployed: bool = Field(
+        False,
+        description="Always False when results are published. Set True only in a separate, "
+                    "manual step after verifying that the live API serves this artifact "
+                    "(GET /version and /healthz report this run_name and experiment_id, and "
+                    "the served manifest's file sha256s match).",
+    )
     artifact_sha256: Optional[str] = None
     git_sha: Optional[str] = None
     notes: Optional[str] = None

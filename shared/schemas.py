@@ -1,164 +1,201 @@
-"""Pydantic request/response models shared by the API and (optionally) the UI.
+"""HTTP contract between the FastAPI tier and the Streamlit tier (FineTuneFleet).
 
-The contract between the three clouds. "Fine-It" is transfer learning with a
-tiny causal **character Transformer**: pretrain a next-character language model
-on a synthetic-dialect corpus, then fine-tune a classification head and compare
-it against a from-scratch baseline. The *shape* of the contract follows the base
-template; the fields add a `run_type` (pretrain vs finetune) and a generation
-endpoint.
+Owned by the integrator. The API (workstream C) implements these shapes; the UI
+(workstream D) consumes them as JSON and must not import torch. Constants and
+record shapes live in ``shared.contracts``.
+
+Error policy (all endpoints): failures return a non-2xx status with
+``ErrorResponse``. In particular a prediction whose log row could not be written
+is NOT returned: the API answers 503 ``logging_unavailable`` instead.
 """
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Literal, Optional
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-
-# ---------------------------------------------------------------------------
-# Datasets
-# ---------------------------------------------------------------------------
-class DatasetCreate(BaseModel):
-    """Request body for POST /datasets (the pretraining corpus parameters)."""
-
-    name: str = Field(..., min_length=1, max_length=100)
-    n_rows: int = Field(4000, ge=200, le=50_000, description="Corpus size for pretraining.")
-    seq_len: int = Field(20, ge=6, le=64, description="Characters per string.")
-    seed: int = Field(42, description="Seed for the synthetic corpus generator.")
-
-
-class Dataset(BaseModel):
-    """A dataset row as stored in Supabase."""
-
-    id: int
-    name: str
-    n_rows: int
-    seq_len: int
-    vocab_size: int
-    n_classes: int
-    created_at: datetime
+from shared.contracts import (
+    MAX_INPUT_CHARS,
+    EvalSplit,
+    ExperimentKind,
+    MetricWithCI,
+    RequestSource,
+)
 
 
 # ---------------------------------------------------------------------------
-# Pretraining  (self-supervised next-char LM)
-# ---------------------------------------------------------------------------
-class PretrainRequest(BaseModel):
-    dataset_id: int
-    lr: float = Field(0.005, gt=0.0, description="Adam learning rate.")
-    batch_size: int = Field(64, ge=1)
-    epochs: int = Field(8, ge=1, le=200)
-
-
-class PretrainResponse(BaseModel):
-    run_id: int
-    val_loss: float = Field(..., description="Held-out next-char cross-entropy.")
-
-
-# ---------------------------------------------------------------------------
-# Fine-tuning  (supervised; pretrained vs scratch)
-# ---------------------------------------------------------------------------
-class FinetuneRequest(BaseModel):
-    dataset_id: int
-    pretrain_run_id: Optional[int] = Field(
-        None, description="Warm-start from this pretrain run; None trains only scratch."
-    )
-    n_labeled: int = Field(240, ge=30, le=5000, description="Small labelled train set.")
-    lr: float = Field(0.004, gt=0.0)
-    batch_size: int = Field(32, ge=1)
-    epochs: int = Field(6, ge=1, le=200)
-    test_size: float = Field(0.25, gt=0.0, lt=1.0)
-
-
-class ClassMetrics(BaseModel):
-    accuracy: float
-    macro_f1: float
-
-
-class FinetuneResponse(BaseModel):
-    run_id: int
-    pretrained: Optional[ClassMetrics] = Field(
-        None, description="Metrics of the fine-tuned (warm-started) model."
-    )
-    scratch: ClassMetrics = Field(..., description="Metrics of the from-scratch baseline.")
-
-
-# ---------------------------------------------------------------------------
-# Runs
-# ---------------------------------------------------------------------------
-class Run(BaseModel):
-    """A training-run row as stored in Supabase (metrics only)."""
-
-    id: int
-    dataset_id: int
-    run_type: str
-    lr: float
-    batch_size: int
-    epochs: int
-    accuracy: Optional[float] = None
-    macro_f1: Optional[float] = None
-    scratch_accuracy: Optional[float] = None
-    val_loss: Optional[float] = None
-    pretrain_run_id: Optional[int] = None
-    created_at: datetime
-
-
-# ---------------------------------------------------------------------------
-# Generation  (temperature sampling from the LM)
-# ---------------------------------------------------------------------------
-class GenerateRequest(BaseModel):
-    run_id: int = Field(..., description="A pretrain run whose LM head to sample from.")
-    prompt: str = Field("ab", min_length=1, max_length=32, description="Seed characters.")
-    length: int = Field(24, ge=1, le=64, description="How many characters to generate.")
-    temperature: float = Field(0.8, gt=0.0, le=5.0)
-    seed: int = Field(0, description="Sampling seed for reproducibility.")
-
-
-class GenerateResponse(BaseModel):
-    prompt: str
-    generated: str = Field(..., description="Only the newly sampled characters.")
-    text: str = Field(..., description="Prompt + generated, concatenated.")
-
-
-# ---------------------------------------------------------------------------
-# Prediction  (classify a string's dialect)
+# Prediction: POST /predict (fine-tuned) and POST /predict_zero_shot (baseline)
 # ---------------------------------------------------------------------------
 class PredictRequest(BaseModel):
-    run_id: int = Field(..., description="A finetune run.")
-    sequence: List[int] = Field(..., min_length=2, description="Character ids to classify.")
+    text: str = Field(..., description="Inbound SMS to classify. Never stored or logged.")
+    request_id: Optional[UUID] = Field(
+        None, description="Client-supplied id; reuse it for the two side-by-side calls."
+    )
+    source: RequestSource = "api"
+
+    @field_validator("text")
+    @classmethod
+    def _non_blank_and_bounded(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("text must not be blank")
+        if len(v) > MAX_INPUT_CHARS:
+            raise ValueError(f"text must be at most {MAX_INPUT_CHARS} characters")
+        return v
 
 
 class PredictResponse(BaseModel):
-    run_id: int
-    label: int
-    class_name: str
-    confidence: float
-    probs: List[float]
-    sequence: List[int]
-    sequence_sha256: str = Field(..., description="Hash of the input (no raw chars stored).")
-    true_class: Optional[str] = None
+    model_config = ConfigDict(protected_namespaces=())
+
+    request_id: UUID
+    endpoint: Literal["predict", "predict_zero_shot"]
+    experiment_id: int = Field(..., description="experiments.id of the serving model")
+    run_name: str
+    model_id: str = Field(..., description="Base model id (Hugging Face)")
+    label: Literal["ham", "spam"]
+    label_id: int
+    spam_probability: float
+    latency_ms: float = Field(..., description="Server-side model inference time")
+    input_hash: str = Field(..., description="Keyed hash of the input (hmac-sha256-v1)")
+    logged: Literal[True] = Field(True, description="Always true: unlogged predictions are never returned")
+    prediction_id: int = Field(..., description="predictions.id of the log row")
+    served_at: datetime
 
 
-class PredictSampleRequest(BaseModel):
-    run_id: int
-    seed: int = Field(0, description="Seed for the generated sample.")
-    true_class: Optional[int] = Field(None, ge=0)
+class PredictBatchRequest(BaseModel):
+    """POST /predict_batch: the Cost & Latency tab's fixed batch."""
+
+    texts: List[str] = Field(..., min_length=1, max_length=50)
+    models: Literal["fine_tuned", "zero_shot", "both"] = "both"
+    source: RequestSource = "ui_cost_batch"
+
+    @field_validator("texts")
+    @classmethod
+    def _each_valid(cls, v: List[str]) -> List[str]:
+        for t in v:
+            if not t.strip() or len(t) > MAX_INPUT_CHARS:
+                raise ValueError("each text must be non-blank and at most "
+                                 f"{MAX_INPUT_CHARS} characters")
+        return v
+
+
+class BatchModelSummary(BaseModel):
+    run_name: str
+    n: int
+    total_latency_ms: float
+    mean_latency_ms: float
+    p95_latency_ms: float
+    n_spam: int
+
+
+class PredictBatchResponse(BaseModel):
+    request_id: UUID
+    fine_tuned: Optional[BatchModelSummary] = None
+    zero_shot: Optional[BatchModelSummary] = None
+    predictions: List[PredictResponse]
 
 
 # ---------------------------------------------------------------------------
-# Meta / Ops
+# Leaderboard: GET /experiments?split=validation|test
 # ---------------------------------------------------------------------------
-class ClassesResponse(BaseModel):
-    classes: List[str]
-    n_classes: int
+class ExperimentSummary(BaseModel):
+    experiment_id: int
+    run_name: str
+    kind: ExperimentKind
+    base_model: str
+    seed: Optional[int] = None
+    hyperparams: Dict[str, object] = Field(default_factory=dict)
+    is_selected: bool
+    is_deployed: bool
+    split: EvalSplit
+    n_examples: int
+    f1_spam: MetricWithCI
+    precision_spam: MetricWithCI
+    recall_spam: MetricWithCI
+    accuracy: MetricWithCI
+    created_at: datetime
+
+
+class ComparisonSummary(BaseModel):
+    split: EvalSplit
+    run_a: str
+    run_b: str
+    metric: str
+    delta: float
+    ci_low: float
+    ci_high: float
+    method: str
+    n_examples: int
+
+
+class ExperimentsResponse(BaseModel):
+    split: EvalSplit
+    sort_by: str = "f1_spam"
+    experiments: List[ExperimentSummary]
+    comparisons: List[ComparisonSummary] = Field(default_factory=list)
+    note: str = Field(
+        "Model selection used validation spam F1 only. Test rows are the final "
+        "held-out evaluation. Overlapping intervals do not prove equivalence; "
+        "see paired-bootstrap comparisons.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Ops
+# ---------------------------------------------------------------------------
+class ModelStatus(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    loaded: bool
+    run_name: Optional[str] = None
+    experiment_id: Optional[int] = None
+    model_id: Optional[str] = None
+    load_seconds: Optional[float] = None
+    error: Optional[str] = None
 
 
 class Health(BaseModel):
-    status: str
-    model_loader: bool
+    status: Literal["ok", "degraded"]
+    fine_tuned: ModelStatus
+    zero_shot: ModelStatus
     supabase: bool
 
 
 class Version(BaseModel):
     git_sha: str
     torch_version: str
-    supabase_project_ref: Optional[str]
+    transformers_version: str
+    fine_tuned_run: Optional[str] = None
+    zero_shot_run: Optional[str] = None
+    supabase_project_ref: Optional[str] = None
+
+
+class EndpointMetrics(BaseModel):
+    endpoint: Literal["predict", "predict_zero_shot"]
+    run_name: Optional[str] = None
+    n_predictions: int
+    latency_ms_p50: Optional[float] = None
+    latency_ms_p95: Optional[float] = None
+    spam_rate: Optional[float] = None
+
+
+class MetricsResponse(BaseModel):
+    """GET /metrics: aggregated from the predictions table (no text)."""
+
+    window: str = Field(..., description="e.g. 'last 1000 predictions'")
+    endpoints: List[EndpointMetrics]
+    uptime_s: float
+    process_rss_mb: Optional[float] = None
+
+
+class ErrorResponse(BaseModel):
+    error_code: Literal[
+        "logging_unavailable",   # 503: prediction computed but log write failed -> not returned
+        "model_unavailable",     # 503: model not loaded / failed to load
+        "database_unavailable",  # 503: read endpoint could not reach Supabase
+        "invalid_input",         # 422
+        "not_found",             # 404
+    ]
+    detail: str
+    retryable: bool
