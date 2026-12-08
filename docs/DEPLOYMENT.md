@@ -1,12 +1,26 @@
 # Deploying FineTuneFleet: API on Render Free, FleetDeck on Streamlit Community Cloud
 
-> **Status: packaged (commit 8334525); release upload, publishing and deployment pending.**
+> **Status: deployed on Render Free and Streamlit Community Cloud (2026-12-07). Memory fit UNRESOLVED; see "Cloud evidence".**
 > - **Served pair**, as chosen in `results/experiments/compression/selection_compression.json` (validation only):
 >   - `/predict` serves `ft_distilbert_lr5e-5_bs32_ep3_s42__int8`. It is the int8-weight variant (scope `linear+embedding`) of the evaluated DistilBERT winner (experiment 7), built at startup from the unchanged bundle. It passed the gate with 0 label disagreements.
 >   - `/predict_zero_shot` serves the ORIGINAL `zero_shot_mobilebert_mnli` (fp32, unchanged scoring). Both int8 candidates failed the gate, so it is not compressed.
 > - The bundle is `ft_distilbert_lr5e-5_bs32_ep3_s42.tar.gz` (247,310,269 bytes, sha256 `0935fb1d…c54c1`), the evaluated weights byte for byte. The BERT-Mini release `model-v1` stays published and stays recorded under `history` in `deploy/artifact_lock.json`.
 > - **Memory on Render is UNVERIFIED.** The estimate is about 470–540 MB, at or above the 512 MB limit (see "Memory").
 > - Emma runs every command and handles every upload and deployment.
+
+## Cloud evidence (reported by Emma, 2026-12-07)
+| Item | Value |
+|---|---|
+| Render API | https://finetunefleet-api-rg8c.onrender.com (Free web service) |
+| Streamlit dashboard | https://finetunefleet-eddusrjp6wwepjh79cpuus.streamlit.app/ |
+| Models served | `/predict`: `ft_distilbert_lr5e-5_bs32_ep3_s42__int8`; `/predict_zero_shot`: `zero_shot_mobilebert_mnli` (original) |
+| Fixed batch (20 synthetic messages per model) | mean server time per message: **1,758.1 ms** DistilBERT int8 vs **439.9 ms** zero-shot; dashboard round trip for the whole batch **44,133 ms** |
+| Quality of the served variant | Original DistilBERT test spam F1 **0.9368**. The deployed int8 variant was checked on **validation only**: 0 label disagreements and spam F1 difference 0.0000 vs the original. It was not scored on test |
+| Process memory | `/metrics` reported RSS **758.4 MB**, above the advertised 512 MB of the Free instance |
+
+**Memory is UNRESOLVED, not a proven fit.** RSS above the advertised limit without a recorded restart contradicts the 512 MB figure, and the cause hasn't been established. RSS counts shared library and memory-mapped file pages, which a container limit may account for differently; that is a possible explanation, not a verified one. Until Render's Metrics → Memory graph and Events (any out-of-memory restart) are recorded over a period of use, the deployment may still be killed for memory, and the zero-shot split remains the fallback.
+
+**Latency.** The fine-tuned model was slower than zero-shot per message on 0.1 CPU. The int8 variant rebuilds its weights on every forward pass, which may contribute; that hasn't been measured separately. The round trip includes network time and any wake-up time.
 
 ## What gets served
 | Endpoint | Run | Files |

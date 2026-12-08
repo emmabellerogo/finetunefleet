@@ -175,16 +175,34 @@ def test_db_error_descriptions_are_plain():
 # ---------------------------------------------------------------------------
 # Cost assumptions and arithmetic
 # ---------------------------------------------------------------------------
-def test_user_provided_price_assumptions_are_unset_placeholders():
-    assert cost_assumptions.FRONTIER_MODEL_NAME is None
-    assert cost_assumptions.FRONTIER_INPUT_USD_PER_MTOK is None
-    assert cost_assumptions.FRONTIER_OUTPUT_USD_PER_MTOK is None
-    assert cost_assumptions.FRONTIER_PRICE_DATE_CHECKED is None
+def test_recorded_price_assumptions_are_dated_and_sourced():
+    a = cost_assumptions
+    assert (a.FRONTIER_MODEL_NAME, a.FRONTIER_PRICING_TIER) == ("gpt-6.2-sol", "Standard")
+    assert (a.FRONTIER_INPUT_USD_PER_MTOK, a.FRONTIER_OUTPUT_USD_PER_MTOK) == (2.0, 10.0)
+    assert a.FRONTIER_PRICE_DATE_CHECKED == "2026-12-07"
+    assert a.FRONTIER_PRICE_SOURCE == "https://developers.openai.com/api/docs/pricing"
+    assert a.SELF_HOSTED_MONTHLY_USD == 0.0 and "free" in a.SELF_HOSTED_BASIS.lower()
+    assert (a.DEFAULT_MESSAGES_PER_MONTH, a.PROMPT_OVERHEAD_TOKENS,
+            a.OUTPUT_TOKENS_PER_MESSAGE, a.CHARS_PER_TOKEN) == (2000, 80, 3, 4.0)
+    assert "labor" in a.EXCLUDED_FROM_ESTIMATE and "excluded" in a.EXCLUDED_FROM_ESTIMATE
+
+
+def test_default_monthly_estimate_uses_the_recorded_assumptions():
+    from content.fixed_batch import FIXED_BATCH
+
+    a = cost_assumptions
+    in_tok = a.PROMPT_OVERHEAD_TOKENS + cost_model.mean_message_tokens(FIXED_BATCH, a.CHARS_PER_TOKEN)
+    got = cost_model.frontier_monthly_cost(a.DEFAULT_MESSAGES_PER_MONTH, in_tok,
+                                           a.OUTPUT_TOKENS_PER_MESSAGE,
+                                           a.FRONTIER_INPUT_USD_PER_MTOK, a.FRONTIER_OUTPUT_USD_PER_MTOK)
+    expected = 2000 * (in_tok * 2.0 + 3 * 10.0) / 1_000_000
+    assert got == pytest.approx(expected)
 
 
 def test_frontier_cost_is_none_when_prices_unset():
     assert cost_model.frontier_monthly_cost(1000, 100, 3, None, 1.0) is None
     assert cost_model.fmt_usd(None) == "assumption not yet set"
+    assert cost_model.fmt_usd(0.0) == "$0.00"
 
 
 def test_frontier_cost_arithmetic():

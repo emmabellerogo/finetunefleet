@@ -1,6 +1,6 @@
 # Feasibility summary (PROVISIONAL, macOS arm64, 2026-12-07)
 
-> **Linux / Render memory: UNVERIFIED.** It will be measured on Render after the first deploy. See `LINUX_CHECK.md`.
+> **Linux / Render memory: UNRESOLVED.** On Render Free (2026-12-07), `/metrics` reported RSS 758.4 MB for the served pair (DistilBERT int8 + original zero-shot), above the advertised 512 MB. This is not a proven fit; see `docs/DEPLOYMENT.md`, "Cloud evidence".
 
 > **Served pair changed (2026-12-08):** `/predict` now serves DistilBERT (`ft_distilbert_lr5e-5_bs32_ep3_s42`), not bert-mini. The DistilBERT + MobileBERT-MNLI pair was **not measured**. Estimated from the rows below at about 660–700 MB, above 512 MB; the free-tier plan serves int8-weight variants instead; see `docs/COMPRESSION.md` (also unmeasured).
 

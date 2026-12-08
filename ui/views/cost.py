@@ -236,9 +236,12 @@ def render(cfg: UiConfig) -> None:
 
     r1, r2, r3 = st.columns(3)
     r1.metric("Frontier LLM, estimated per month", fmt_usd(frontier))
-    r1.caption(f"Model: {model_name or NOT_SET}; price checked: {price_date or NOT_SET}.")
+    r1.caption(f"Model: {model_name or NOT_SET} ({A.FRONTIER_PRICING_TIER} pricing); price checked: "
+               f"{price_date or NOT_SET}. Source: {A.FRONTIER_PRICE_SOURCE or NOT_SET}. "
+               "Price only: this model's accuracy and latency were not measured.")
     r2.metric("Small model hosting per month", fmt_usd(host))
-    r2.caption("A fixed monthly fee covers any volume the host can keep up with.")
+    r2.caption(f"Basis: {A.SELF_HOSTED_BASIS}. Free-plan limits apply (memory, CPU, idle "
+               "spin-down).")
     if mean_ft_ms is not None:
         secs = compute_seconds_per_month(msgs, mean_ft_ms)
         r3.metric("Small model compute time per month", f"{secs / 60:,.1f} min")
@@ -251,15 +254,16 @@ def render(cfg: UiConfig) -> None:
     assumptions = pd.DataFrame([
         ("Messages per month", f"{msgs:,}", _status(msgs, A.DEFAULT_MESSAGES_PER_MONTH)),
         ("Frontier LLM model", model_name or NOT_SET, _status(model_name or None, A.FRONTIER_MODEL_NAME)),
+        ("Pricing tier", A.FRONTIER_PRICING_TIER, "from the project's assumptions file"),
         ("Input price (USD / 1M tokens)", NOT_SET if in_price is None else f"{in_price:.4f}",
          _status(in_price, A.FRONTIER_INPUT_USD_PER_MTOK)),
         ("Output price (USD / 1M tokens)", NOT_SET if out_price is None else f"{out_price:.4f}",
          _status(out_price, A.FRONTIER_OUTPUT_USD_PER_MTOK)),
         ("Price checked on", price_date or NOT_SET, _status(price_date or None, A.FRONTIER_PRICE_DATE_CHECKED)),
         ("Price source", A.FRONTIER_PRICE_SOURCE or NOT_SET, _status(A.FRONTIER_PRICE_SOURCE, A.FRONTIER_PRICE_SOURCE)),
-        ("Prompt instruction tokens", f"{overhead}", "team estimate, not measured"),
-        ("Message tokens (batch average)", f"{msg_tokens:.1f}", f"batch characters / {cpt:g} chars per token (rough heuristic)"),
-        ("Output tokens per message", f"{out_tokens}", "team estimate, not measured"),
+        ("Prompt instruction tokens", f"{overhead}", "assumption, not measured"),
+        ("Message tokens (batch average)", f"{msg_tokens:.1f}", f"batch characters / {cpt:g} chars per token (assumption: rough heuristic)"),
+        ("Output tokens per message", f"{out_tokens}", "assumption, not measured"),
         ("Small model hosting (USD / month)", NOT_SET if host is None else f"{host:.2f}",
          _status(host, A.SELF_HOSTED_MONTHLY_USD)),
     ], columns=["Assumption", "Value used", "Where it comes from"])
@@ -270,5 +274,5 @@ def render(cfg: UiConfig) -> None:
         "/ 1,000,000. We did not call a frontier LLM, so its speed and accuracy are not "
         "measured here; only its price is estimated from the assumptions above. Any "
         "value marked 'assumption not yet set' must be filled in from the provider's "
-        "current price page before the estimate means anything."
+        "current price page before the estimate means anything. " + A.EXCLUDED_FROM_ESTIMATE
     )

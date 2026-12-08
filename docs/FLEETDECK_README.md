@@ -1,6 +1,6 @@
 # FleetDeck: the FineTuneFleet experiment dashboard (Product 6B)
 
-> **Status: draft, not deployed.** Fields marked `TODO` must be filled in by Emma with real values. No URL, number or result on this page is invented. Until the dashboard is deployed and connected, it runs only in labelled MOCK mode.
+> **Status: deployed (2026-12-07).** Fields still marked `TODO` must be filled in by Emma with real values. No URL, number or result on this page is invented. Cloud evidence is recorded in `docs/DEPLOYMENT.md`.
 
 Product 6B is Emma Rogoveanu's **individual** assignment. It is built on the team's Product 6 back end (FastAPI on Render and Supabase).
 
@@ -9,8 +9,8 @@ Product 6B is Emma Rogoveanu's **individual** assignment. It is built on the tea
 | Item | Value |
 |---|---|
 | 1. My GitHub branch / fork | `TODO: https://github.com/<user>/<repo>/tree/<branch>` |
-| 2. My deployed Streamlit app | `TODO: https://<app-name>.streamlit.app` |
-| 3. Team Render API | `TODO: https://<service>.onrender.com` (the app's `API_URL` secret) |
+| 2. My deployed Streamlit app | https://finetunefleet-eddusrjp6wwepjh79cpuus.streamlit.app/ |
+| 3. Team Render API | https://finetunefleet-api-rg8c.onrender.com (the app's `API_URL` secret) |
 | 4. Supabase project reference | `TODO: <project-ref>` (the subdomain of `SUPABASE_URL`; this is not a key) |
 
 ## What the dashboard does
@@ -19,7 +19,7 @@ Product 6B is Emma Rogoveanu's **individual** assignment. It is built on the tea
 |---|---|---|
 | **Try It** | One message classified by the fine-tuned model and the zero-shot baseline side by side, with spam probability, server-measured latency and the round trip. Also the log id and hash prefix of each prediction | `POST /predict` and `POST /predict_zero_shot` on the FastAPI service, which logs each prediction (a keyed hash, never the text) and refuses to answer if it cannot log |
 | **Leaderboard** | All experiments sorted by validation spam F1 (other metrics selectable), each with its 95% bootstrap CI. Final test results shown separately. Paired-bootstrap comparisons between runs | Read directly from Supabase with the **anon key**: `experiments` joined to `evaluation_results` on `experiment_id`, plus `model_comparisons` |
-| **Cost & Latency** | (1) A fixed batch of 20 synthetic messages sent to both models, with server-measured latency. (2) Aggregates of logged predictions. (3) A monthly cost estimate with every frontier-LLM assumption shown beside it | (1) `POST /predict_batch`. (2) `GET /metrics`, computed by the API from its prediction log over the newest N rows, all sources. (3) `ui/content/cost_assumptions.py`, filled in by Emma from a dated price page |
+| **Cost & Latency** | (1) A fixed batch of 20 synthetic messages sent to both models, with server-measured latency. (2) Aggregates of logged predictions. (3) A monthly cost estimate with every frontier-LLM assumption shown beside it | (1) `POST /predict_batch`. (2) `GET /metrics`, computed by the API from its prediction log over the newest N rows, all sources. (3) `ui/content/cost_assumptions.py`: gpt-6.2-sol, Standard pricing, $2 / $10 per 1M input / output tokens, checked 2026-12-07 at https://developers.openai.com/api/docs/pricing; hosting $0/month on the current free plans; development and training labor excluded |
 | **Concepts** | The MLM, CLM, span-corruption and contrastive (InfoNCE) objectives in LaTeX, a task-suitability matrix, and when zero-shot beats fine-tuning | Static content (`ui/content/concepts.py`) |
 | **Model Card** | Intended use, data, limitations, misuse, privacy, and live published test metrics for the deployed model | `ui/content/model_card.md` plus Supabase (anon) |
 | **About & Privacy** | What is and is not stored | Static |

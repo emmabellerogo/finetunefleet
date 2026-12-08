@@ -1,6 +1,6 @@
 # Serving on Render Free: int8-weight variants of the evaluated models
 
-> **Status: validation fidelity run on committed code (`8334525`). Variants not yet published or deployed.**
+> **Status: validation fidelity run on committed code (`8334525`). The DistilBERT int8 variant is deployed on Render Free with the original zero-shot model. `/metrics` reported RSS 758.4 MB, so memory is UNRESOLVED (`docs/DEPLOYMENT.md`, "Cloud evidence").**
 > Memory on Linux is **unverified**. macOS numbers don't prove the 512 MB limit.
 
 ## Results (validation, 774 examples; `results/experiments/compression/`)
