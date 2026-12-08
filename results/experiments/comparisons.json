@@ -37,5 +37,31 @@
     "bootstrap_samples": 2000,
     "bootstrap_seed": 20261207,
     "n_examples": 774
+  },
+  {
+    "split": "test",
+    "run_a": "ft_bertmini_lr3e-4_s42",
+    "run_b": "zero_shot_mobilebert_mnli",
+    "metric": "f1_spam",
+    "delta": 0.43046298447188325,
+    "ci_low": 0.35949561057802887,
+    "ci_high": 0.5037200435882299,
+    "method": "paired_bootstrap",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "n_examples": 774
+  },
+  {
+    "split": "test",
+    "run_a": "ft_bertmini_lr3e-4_s42",
+    "run_b": "zero_shot_mobilebert_mnli_valtuned",
+    "metric": "f1_spam",
+    "delta": 0.3535758896537061,
+    "ci_low": 0.26884305903364203,
+    "ci_high": 0.43902645667146334,
+    "method": "paired_bootstrap",
+    "bootstrap_samples": 2000,
+    "bootstrap_seed": 20261207,
+    "n_examples": 774
   }
 ]

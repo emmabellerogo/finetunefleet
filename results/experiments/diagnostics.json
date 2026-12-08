@@ -36,5 +36,26 @@
       "auroc": 0.853721116027532,
       "pr_auc_average_precision": 0.5456529650985057
     }
-  }
+  },
+  "test": {
+    "ft_bertmini_lr3e-4_s42": {
+      "split": "test",
+      "threshold": 0.5,
+      "auroc": 0.9927972102514124,
+      "pr_auc_average_precision": 0.9733753631752079
+    },
+    "zero_shot_mobilebert_mnli": {
+      "split": "test",
+      "threshold": 0.5,
+      "auroc": 0.8488175547061779,
+      "pr_auc_average_precision": 0.5624270131078549
+    },
+    "zero_shot_mobilebert_mnli_valtuned": {
+      "split": "test",
+      "threshold": 0.6421065,
+      "auroc": 0.8488175547061779,
+      "pr_auc_average_precision": 0.5624270131078549
+    }
+  },
+  "latency_note": "single-example p50/p95 over 100 validation texts after 5 warm-ups, cpu (Darwin arm64, 1 torch thread). macOS numbers; Render 0.1 CPU will be much slower."
 }
