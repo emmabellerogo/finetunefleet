@@ -72,7 +72,7 @@ Render Free gives one process 512 MB and 0.1 CPU. Both endpoints load at startup
 3. **Validation fidelity and choice** (local; validation split only): `.venv/bin/python -m training.compress_eval`
 4. **Commit its outputs:** `results/experiments/compression/**` and `artifacts/*__int8/manifest.json`.
 5. **Publish dry run:** `.venv/bin/python -m scripts.publish_results --distilbert --compressed`. Then run it with `--apply`, so the variants have experiment rows; the API needs them to link predictions.
-6. **Memory under the Linux limit:** Render Free itself, after deploying. Read Metrics → Memory peak and check Events for any out-of-memory restart, while the dashboard sends one 20-message batch to both endpoints. The Docker check in `docs/DEPLOYMENT.md` (512 MB, 0.1 CPU) is the local alternative if Docker is installed.
+6. **Memory under the Linux limit:** Render Free hides memory graphs behind paid compute, so no peak is available there. The only reading is `/metrics` RSS (758.4 MB); check Events for any out-of-memory restart. The Docker check in `docs/DEPLOYMENT.md` (512 MB, 0.1 CPU) is the local alternative if Docker is installed.
 
 ## Honest feasibility
 - If the Render peak is at or near 512 MB even with both variants, the remaining free options are:

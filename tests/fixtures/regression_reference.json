@@ -1,0 +1,55 @@
+{
+  "note": "Recorded by scripts/make_regression_reference.py from a real run. Do not edit.",
+  "run_name": "ft_distilbert_lr5e-5_bs32_ep3_s42__int8",
+  "manifest_path": "artifacts/ft_distilbert_lr5e-5_bs32_ep3_s42__int8/manifest.json",
+  "manifest_sha256": "b47517ce3fd81f4c185b9e11e7d91bd2994664c40bd199ba0f51715a7fcd728c",
+  "inputs_sha256": "9e366eff3c9b6aa7bcf375405f47467f8970d8fef45b9edd7a1494fa4b5f43a2",
+  "decision_threshold": 0.5,
+  "tolerance_abs": 0.0001,
+  "torch_version": "2.4.1",
+  "transformers_version": "4.44.2",
+  "torch_threads": 1,
+  "recorded_at": "2026-12-08T06:13:25+00:00",
+  "outputs": [
+    {
+      "id": "promo_prize",
+      "spam_probability": 0.9824841618537903,
+      "label": "spam"
+    },
+    {
+      "id": "promo_shortcode",
+      "spam_probability": 0.9947264790534973,
+      "label": "spam"
+    },
+    {
+      "id": "account_alert",
+      "spam_probability": 0.9890275001525879,
+      "label": "spam"
+    },
+    {
+      "id": "dinner_plan",
+      "spam_probability": 0.0007582306279800832,
+      "label": "ham"
+    },
+    {
+      "id": "running_late",
+      "spam_probability": 0.0012136457953602076,
+      "label": "ham"
+    },
+    {
+      "id": "homework",
+      "spam_probability": 0.0015117400325834751,
+      "label": "ham"
+    },
+    {
+      "id": "thanks",
+      "spam_probability": 0.0007872130954638124,
+      "label": "ham"
+    },
+    {
+      "id": "short_ok",
+      "spam_probability": 0.0007263462757691741,
+      "label": "ham"
+    }
+  ]
+}

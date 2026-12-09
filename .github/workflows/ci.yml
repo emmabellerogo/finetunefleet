@@ -1,0 +1,45 @@
+# Runs the offline pytest suite on every push and pull request.
+#
+# A fresh clone has no model weights, no raw SMS file, no Hugging Face cache and no secrets,
+# and this job never fetches any of them (HF_HUB_OFFLINE=1; FTF_ALLOW_LIVE_DB=0):
+#   * model tests run on tiny models built inside the tests;
+#   * the frozen-input regression test checks its committed reference against the committed
+#     inputs and served manifest, then SKIPS the real-model comparison (no weights here);
+#   * live-Supabase tests SKIP (opt-in only, no credentials here);
+#   * raw-corpus and pinned zero-shot checks SKIP.
+# Skips are listed with their reasons in the log (-rs). A skipped test is not verified by CI;
+# those were run locally (see docs/VERIFICATION.md).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_OFFLINE: "1"
+      FTF_ALLOW_LIVE_DB: "0"
+      HF_DATASETS_OFFLINE: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-train.txt
+            api/requirements.txt
+            ui/requirements.txt
+      - name: Install dependencies (CPU-only torch via the index in api/requirements.txt)
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: python -m pytest -q -rs

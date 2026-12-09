@@ -62,6 +62,16 @@ def sha256_file(path: PathLike, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
+def weights_dir(manifest_path: PathLike) -> Path:
+    """Directory holding the files a manifest lists: its own folder, or, for a derived
+    (compressed) manifest, the evaluated parent run's folder."""
+    manifest_path = Path(manifest_path)
+    spec = load_manifest(manifest_path).hyperparams.get(COMPRESSION_KEY)
+    if isinstance(spec, dict) and spec.get("parent_run"):
+        return manifest_path.parent.parent / str(spec["parent_run"])
+    return manifest_path.parent
+
+
 def verify_manifest_files(manifest: ModelManifest, artifact_dir: Path) -> None:
     """Raise if any file listed in the manifest is missing or has a different hash."""
     for f in manifest.files:
