@@ -16,9 +16,12 @@
 | Models served | `/predict`: `ft_distilbert_lr5e-5_bs32_ep3_s42__int8`; `/predict_zero_shot`: `zero_shot_mobilebert_mnli` (original) |
 | Fixed batch (20 synthetic messages per model) | mean server time per message: **1,758.1 ms** DistilBERT int8 vs **439.9 ms** zero-shot; dashboard round trip for the whole batch **44,133 ms** |
 | Quality of the served variant | Original DistilBERT test spam F1 **0.9368**. The deployed int8 variant was checked on **validation only**: 0 label disagreements and spam F1 difference 0.0000 vs the original. It was not scored on test |
-| Process memory | `/metrics` reported RSS **758.4 MB**, above the advertised 512 MB of the Free instance |
+| Process memory | `/metrics` reported RSS **758.4 MB**, above the advertised 512 MB of the Free instance. Peak memory was **not measured**: Render Free hides memory graphs behind paid compute |
+| Deployed `/version` and `/experiments` | `/version` names `…__int8` and the original zero-shot with Supabase reference `wjlzufgdhojpxxlgafyx`; `/experiments` returned 10 validation rows with confidence intervals and 6 comparisons |
+| `is_deployed` | Set for experiments 5 and 10 (Supabase update, reported by Emma) |
+| Deployed `/healthz` | status `ok`, Supabase reachable (true); `/predict` slot: experiment 10 (`…__int8`); `/predict_zero_shot` slot: experiment 5 (original zero-shot) |
 
-**Memory is UNRESOLVED, not a proven fit.** RSS above the advertised limit without a recorded restart contradicts the 512 MB figure, and the cause hasn't been established. RSS counts shared library and memory-mapped file pages, which a container limit may account for differently; that is a possible explanation, not a verified one. Until Render's Metrics → Memory graph and Events (any out-of-memory restart) are recorded over a period of use, the deployment may still be killed for memory, and the zero-shot split remains the fallback.
+**Memory is UNRESOLVED, not a proven fit.** RSS above the advertised limit without a recorded restart contradicts the 512 MB figure, and the cause hasn't been established. RSS counts shared library and memory-mapped file pages, which a container limit may account for differently; that is a possible explanation, not a verified one. Render Free hides its memory graphs behind paid compute, so a peak-memory measurement is not available there, and none is claimed. The only memory figure is the `/metrics` RSS reading above. If Render's Events ever show an out-of-memory restart, record it. Until then the deployment may still be killed for memory, and the zero-shot split remains the fallback.
 
 **Latency.** The fine-tuned model was slower than zero-shot per message on 0.1 CPU. The int8 variant rebuilds its weights on every forward pass, which may contribute; that hasn't been measured separately. The round trip includes network time and any wake-up time.
 
@@ -42,7 +45,7 @@ These are estimates from the macOS numbers (`results/feasibility/SUMMARY.md`). T
 | **Total** | **≈470–540** |
 
 - **Load order:** the API loads zero-shot first, then reads DistilBERT one tensor at a time, so no full fp32 DistilBERT is ever resident.
-- **The first real measurement is Render's Metrics → Memory graph.** An out-of-memory event in Render's Events is a definite failure.
+- **Peak memory can't be read on Render Free** (the graphs need paid compute). The `/metrics` RSS reading is the only figure. An out-of-memory event in Render's Events would be a definite failure.
 - **If it fails,** see "Fallback: zero-shot in a second free service".
 
 ## Checklist (Emma runs each step)
@@ -65,7 +68,7 @@ These are estimates from the macOS numbers (`results/feasibility/SUMMARY.md`). T
    - `GET /healthz`: both slots loaded. `/predict` names `ft_distilbert_lr5e-5_bs32_ep3_s42__int8` with its own `experiment_id`; `/predict_zero_shot` names `zero_shot_mobilebert_mnli`.
    - `GET /version` names both runs.
    - Point FleetDeck at the API, send one prediction to each endpoint, then one 20-message batch.
-   - Record Render's Metrics → Memory peak, any "out of memory" entry in Events, the date and a screenshot, under `results/feasibility/`.
+   - Record the `/metrics` RSS reading and any "out of memory" entry in Render's Events, with the date. Render Free offers no memory graph, so no peak is recorded.
    - Only after all of this, set `is_deployed` on the two served rows (`docs/CONTRACTS.md`, rule 11).
 
 ## Render: New → Web Service (manual settings)

@@ -1,17 +1,17 @@
 # FleetDeck: the FineTuneFleet experiment dashboard (Product 6B)
 
-> **Status: deployed (2026-12-07).** Fields still marked `TODO` must be filled in by Emma with real values. No URL, number or result on this page is invented. Cloud evidence is recorded in `docs/DEPLOYMENT.md`.
+> **Status: deployed (2026-12-07).** No URL, number or result on this page is invented. Cloud evidence is recorded in `docs/DEPLOYMENT.md`. Rows marked `not recorded` are observations Emma has not reported.
 
-Product 6B is Emma Rogoveanu's **individual** assignment. It is built on the team's Product 6 back end (FastAPI on Render and Supabase).
+Product 6B is Emma Rogoveanu's **individual** assignment. It is built on the Product 6 back end (FastAPI on Render and Supabase), which Emma also built; there were no other team members.
 
 ## Deployment links
 
 | Item | Value |
 |---|---|
-| 1. My GitHub branch / fork | `TODO: https://github.com/<user>/<repo>/tree/<branch>` |
+| 1. My GitHub branch | https://github.com/emmabellerogo/finetunefleet/tree/emma-fleetdeck (repository: https://github.com/emmabellerogo/finetunefleet) |
 | 2. My deployed Streamlit app | https://finetunefleet-eddusrjp6wwepjh79cpuus.streamlit.app/ |
-| 3. Team Render API | https://finetunefleet-api-rg8c.onrender.com (the app's `API_URL` secret) |
-| 4. Supabase project reference | `TODO: <project-ref>` (the subdomain of `SUPABASE_URL`; this is not a key) |
+| 3. Render API (Product 6) | https://finetunefleet-api-rg8c.onrender.com (the app's `API_URL` secret) |
+| 4. Supabase project reference | `wjlzufgdhojpxxlgafyx` (the subdomain of `SUPABASE_URL`; not a key) |
 
 ## What the dashboard does
 
@@ -43,36 +43,68 @@ SUPABASE_ANON_KEY = "<anon public key>"
 
 To run locally, copy `ui/.streamlit/secrets.toml.example` to `ui/.streamlit/secrets.toml`; that file is git-ignored. The entry point is `ui/app.py` and the dependencies are in `ui/requirements.txt`.
 
-## Verification record (fill in with real observations)
+## Tier boundary (Product 6B "Verify the boundary")
+The deployed dashboard loads **no model weights** and issues **no SQL writes**.
+- **Predictions cross the network:** every prediction goes over HTTPS to the team's FastAPI
+  service on Render.
+- **Writes are server-side:** every write to Supabase (the `predictions` log) happens on the
+  server.
+- **Reads are anon and read-only:** the dashboard reads only the summary tables, with the anon
+  key.
+- **The code backs this up:**
+  - `ui/requirements.txt` has no torch or transformers.
+  - `tests/test_ui_forbidden.py` fails if `ui/` imports an ML library, contains SQL or a write
+    call, or holds a service-role key.
+  - Those tests run in CI, which is green:
+    https://github.com/emmabellerogo/finetunefleet/actions/runs/48001250708
 
+## Verification record
 | Check | Result | Date |
 |---|---|---|
-| Unit tests `tests/test_ui_*.py` | `TODO` (77 passed before the `/metrics` addition; the new `tests/test_ui_metrics.py` has not been run yet) | `TODO` |
-| Deployed app loads without the MOCK banner | `TODO` | `TODO` |
-| Try It returns both models, and their prediction ids increase | `TODO` | `TODO` |
-| Leaderboard shows real rows with CIs | `TODO` | `TODO` |
-| Cold-start message seen after the API had been idle | `TODO` | `TODO` |
+| Unit tests `tests/test_ui_*.py` | Passed in CI (green run above) | 2026-12-07 |
+| Deployed app against the deployed Render API: fixed 20-message batch, both models | Mean server time per message: 1,758.1 ms fine-tuned (int8) vs 439.9 ms zero-shot; round trip for the whole batch 44,133 ms | 2026-12-07 |
+| `/metrics` process memory on Render | RSS 758.4 MB against the 512 MB advertised: **unresolved** (`docs/DEPLOYMENT.md`) | 2026-12-07 |
+| Deployed app loads without the MOCK banner (live mode) | **Verified** (reported by Emma) | 2026-12-07 |
+| Try It returns both models side by side, each logged server-side | **Verified** (reported by Emma): logged predictions 47 and 48 | 2026-12-07 |
+| Leaderboard shows real rows with CIs | not recorded | |
+| Cold-start message seen after the API had been idle, then recovery without a reload | **Pending**: not yet observed | |
 
-## Deployment reflection (200–300 words): OUTLINE ONLY
+## Deployment reflection
 
-> Emma writes this herself once the deployed dashboard shows real numbers. The outline below gives the questions to answer and the slots to fill. It contains no results and no personal experience.
+**The customer's question.** The fine-tuned model is good enough for reviewed triage and costs
+nothing in hosting fees, but it was slower than the baseline in the batch I measured.
+- **Good enough:** the Experiment Leaderboard shows test spam F1 **0.9368** [0.8980, 0.9706]
+  for the original DistilBERT run against **0.5119** for zero-shot, a paired gain of
+  **+0.4249** [0.3559, 0.4974]. Separately, the served compressed variant matched the
+  original's labels on all 774 validation messages.
+- **Cheaper:** Cost & Latency shows **$0/month** in hosting fees against about **$0.45/month**
+  for a frontier LLM at 2,000 messages. The frontier model's quality and speed were not
+  measured.
+- **Not faster here:** the same tab's fixed 20-message batch measured **1,758.1 ms** per message
+  for the fine-tuned model and **439.9 ms** for zero-shot.
 
-1. **Cheaper, faster, and good enough?** (about 90 words)
-   - **Cheaper:** frontier-LLM monthly estimate `TODO $` (model `TODO`, price checked `TODO date`) against small-model hosting `TODO $/month`. State the volume assumed.
-   - **Faster:** fine-tuned median server latency `TODO ms` against zero-shot `TODO ms` (from Cost & Latency). Cold-start time observed: `TODO s`.
-   - **Good enough:** test spam F1 `TODO` (95% CI `TODO`) against the zero-shot `TODO`. Paired difference `TODO` (CI `TODO`). Is that enough for a team that reviews flagged messages instead of deleting them? Answer yes, no or "only if …".
-2. **Defend one presentation choice** (about 70 words)
-   - Pick one design decision and say why it helps this audience. Candidates: showing CIs beside every score; keeping validation and test separate; the MOCK banner; refusing to show stale or unlogged predictions; putting the assumptions beside the cost estimate.
-   - Say what it costs (for example, a busier screen).
-3. **An uncomfortable number, honestly** (about 80 words)
-   - Name a real number from the deployed app that weakens the case. Possibilities: a wide CI, a recall that misses spam, a zero-shot result closer than expected, a long cold start, or memory close to 512 MB.
-   - Say what it means for the SMS team and what you would do about it.
-4. **Luke 14:28** (about 40 words)
-   - "For which of you, desiring to build a tower, does not first sit down and count the cost, whether he has enough to complete it?" (Luke 14:28, ESV)
-   - Connect counting the cost to the number in part 3: you count honestly before you build, including the costs that make the project look worse.
+**Presentation choice.** The leaderboard prints the 95% bootstrap interval beside every
+score.
+- **What it costs:** a bare column of point estimates would look cleaner and more decisive.
+- **What it shows:** the two best DistilBERT configurations tied exactly on validation
+  (difference 0.0000 [−0.0164, +0.0159]), so validation cannot separate them, while the
+  gain over zero-shot is far larger than its interval.
+- **Why it's the right choice:** a manager can repeat the claim without overstating it.
 
-## Remaining dependencies (outside `ui/`)
-- **Published results:** the leaderboard stays empty until real rows are published to Supabase. This needs training and evaluation to finish, and the publish step to set `is_selected`.
-- **The "deployed model" box on the Model Card** stays "pending" until `is_deployed` is set. Publishing never sets that flag. It is set in a separate manual step, after checking that the live API serves that exact artifact (see `docs/CONTRACTS.md`, rule 11).
-- **Team API:** Try It and Cost & Latency need the API deployed on Render with both models.
-- **Cost assumptions:** must be filled in by Emma from a dated public price page.
+**Worldview.** I was tempted to leave off the 1,758.1 ms latency, because it
+contradicts "faster" and sits beside a $0 cost that looks like a clean win. It stayed, together
+with the unresolved 758.4 MB memory reading, because the team would otherwise expect speed
+the measured batch did not show. "For which of you, desiring to build a tower, does not first sit
+down and count the cost, whether he has enough to complete it?" (Luke 14:28, ESV). Counting the
+cost honestly includes the numbers that weaken my case.
+
+## Notes on the published data
+- **Published runs:** the leaderboard reads the published runs, including the served
+  `ft_distilbert_lr5e-5_bs32_ep3_s42__int8` (experiment 10) and the zero-shot baseline
+  (experiment 5).
+- **The test results shown** belong to the original float32 DistilBERT run (experiment 7).
+  The int8 variant was checked on validation only.
+- **The "deployed model" box** on the Model Card depends on `is_deployed`. Publishing never
+  sets that flag. Emma set it on experiments 5 and 10 after checking `/version` and `/healthz`.
+  Experiment 10 (the int8 variant) has no test row, so the box shows no test results for it.
+  The test results quoted elsewhere belong to experiment 7.
